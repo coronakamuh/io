@@ -68,8 +68,8 @@ function buatLot(xml, daftar) {
       // "ERTE 1" dst. tetap satu baris; nama lain: spasi jadi baris baru.
       const nama = /^ERTE /.test(asli) ? asli : asli.replace(/\s+/g, '\n')
       const formula = (isi.match(/<f[\s\S]*?(?:<\/f>|\/>)/) || [''])[0]
-      // Satu kata sampai 6 karakter, dan ERTE n memakai font 20.
-      const besar = /^[^\s]{1,6}$/.test(asli) || /^ERTE \d$/.test(asli)
+      // Satu kata sampai 6 karakter, ERTE n, dan nama dua baris yang tiap katanya maksimal 4 karakter memakai font 20.
+      const besar = /^[^\s]{1,6}$/.test(asli) || /^ERTE \d$/.test(asli) || /^\S{1,4}( \S{1,4})+$/.test(asli)
       const atr = besar ? atribut.replace(/\ss="\d+"/, ` s="${GAYA_LOT_20}"`) : atribut
       return `<c r="${kol}${r}"${atr}>${formula}<v>${esc(nama)}</v></c>`
     },
