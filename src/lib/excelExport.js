@@ -65,11 +65,11 @@ function buatLot(xml, daftar) {
       if (r > LOT_BARIS_MAKS) return utuh
       const slot = (r - 1) * LOT_PER_BARIS + (kol.charCodeAt(0) - 64)
       const asli = daftar[slot - 1] || ''
-      // "ERTE 1" dst. dan pola 3 huruf + 1 huruf (mis. "FIA A") tetap satu baris; nama lain: spasi jadi baris baru.
-      const nama = /^ERTE /.test(asli) || /^\S{3} \S$/.test(asli) ? asli : asli.replace(/\s+/g, '\n')
+      // "ERTE 1" dst. tetap satu baris; nama lain: spasi jadi baris baru.
+      const nama = /^ERTE /.test(asli) ? asli : asli.replace(/\s+/g, '\n')
       const formula = (isi.match(/<f[\s\S]*?(?:<\/f>|\/>)/) || [''])[0]
-      // Satu kata sampai 6 karakter, ERTE n, dan 3 huruf + 1 huruf memakai font 20.
-      const besar = /^[^\s]{1,6}$/.test(asli) || /^ERTE \d$/.test(asli) || /^\S{3} \S$/.test(asli)
+      // Satu kata sampai 6 karakter, dan ERTE n memakai font 20.
+      const besar = /^[^\s]{1,6}$/.test(asli) || /^ERTE \d$/.test(asli)
       const atr = besar ? atribut.replace(/\ss="\d+"/, ` s="${GAYA_LOT_20}"`) : atribut
       return `<c r="${kol}${r}"${atr}>${formula}<v>${esc(nama)}</v></c>`
     },
