@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ClipboardList, Plus, Trash2, Check, X, Search, Loader2, ArrowUp, ArrowDown, MoveRight, Undo2, Redo2, Cloud, Download, Sun, Moon, Monitor } from 'lucide-react'
+import { ClipboardList, Plus, Trash2, Check, X, Search, Loader2, ArrowUp, ArrowDown, MoveRight, Undo2, Redo2, Cloud, Download, FileText, Sun, Moon, Monitor } from 'lucide-react'
 import EmptyState from '../components/EmptyState.jsx'
 import { ambilNama, tambahBanyak, ubahNama, hapusNama, hapusBanyak, simpanUrutan, pesanError } from '../lib/namaApi.js'
 import { geser, pindahKe, beriUrutan } from '../lib/urutan.js'
 import { unduhExcel, MAKS_NAMA } from '../lib/excelExport.js'
+import { unduhPdfSheet, NAMA_SHEET_PDF } from '../lib/pdfSheet.js'
 
 const rapikan = (s) => s.replace(/\s+/g, ' ').trim().toUpperCase()
 const URUT_TEMA = ['terang', 'gelap', 'sistem']
@@ -26,6 +27,8 @@ export default function Nama({ tema, setTema }) {
   const [posisi, setPosisi] = useState('akhir') // 'akhir' | 'nomor'
   const [diNomor, setDiNomor] = useState('')
   const [mengunduh, setMengunduh] = useState(false)
+  const [menuPdf, setMenuPdf] = useState(false)
+  const [pdfSedang, setPdfSedang] = useState(null) // indeks sheet yang sedang dibuat
   const [konfirmasi, setKonfirmasi] = useState(null) // { judul, isi, jalankan }
   const [galatUnduh, setGalatUnduh] = useState('')
   const [menyimpan, setMenyimpan] = useState(false)
@@ -213,6 +216,20 @@ export default function Nama({ tema, setTema }) {
     }
   }
 
+  const unduhPdf = async (i) => {
+    setPdfSedang(i)
+    setGalatUnduh('')
+    try {
+      await unduhPdfSheet(daftarRef.current.map((d) => d.nama), i)
+      setMenuPdf(false)
+    } catch (e) {
+      setGalatUnduh(e?.message || 'Gagal membuat PDF. Coba lagi.')
+      setMenuPdf(false)
+    } finally {
+      setPdfSedang(null)
+    }
+  }
+
   const unduh = async () => {
     setMengunduh(true)
     setGalatUnduh('')
@@ -395,6 +412,40 @@ export default function Nama({ tema, setTema }) {
           >
             <IkonTema size={18} />
           </button>
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setMenuPdf((v) => !v)}
+              disabled={memuat || daftar.length === 0 || kelebihan}
+              className="flex items-center gap-1.5 rounded-xl border border-[var(--line)] px-3 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--navy-soft)] disabled:opacity-50"
+              aria-haspopup="menu"
+              aria-label="Unduh PDF per sheet"
+              aria-expanded={menuPdf}
+            >
+              <FileText size={16} /> <span className="hidden sm:inline">PDF</span>
+            </button>
+            {menuPdf && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => pdfSedang === null && setMenuPdf(false)} />
+                <div role="menu" className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-1.5 shadow-xl">
+                  <p className="px-3 pb-1 pt-1.5 text-xs text-[var(--muted)]">Unduh PDF per sheet</p>
+                  {NAMA_SHEET_PDF.map((nama, i) => (
+                    <button
+                      key={nama}
+                      type="button"
+                      role="menuitem"
+                      disabled={pdfSedang !== null}
+                      onClick={() => unduhPdf(i)}
+                      className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--text)] hover:bg-[var(--navy-soft)] disabled:opacity-60"
+                    >
+                      {nama}
+                      {pdfSedang === i ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} className="text-[var(--muted)]" />}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
           <button
             type="button"
             onClick={unduh}
