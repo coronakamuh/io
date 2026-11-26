@@ -4,7 +4,7 @@ import { proper } from './proper.js'
 // Template = file Excel asli Anda (sheet LOT, SUMBER, INDEX, INDEX (2), print folio, Laporan Kas) tanpa isi nama.
 // Hanya data yang diganti; gaya, ukuran sel, border, dan pengaturan cetak dibiarkan persis seperti aslinya.
 
-export const MAKS_NAMA = 200 // INDEX baris 3-202 = 200 nama, print folio 200 (LOT: 210 kotak)
+export const MAKS_NAMA = 224 // print folio 4 blok x 56 = 224 (INDEX 228, LOT 252 kotak)
 // INDEX: 228 nomor (baris 3-230), hampir memenuhi 4 halaman Legal
 const INDEX_BARIS_AKHIR = 230
 const KOLOM_NAMA_INDEX = ['B', 'U', 'AN', 'BG', 'BZ', 'CS']
@@ -35,7 +35,7 @@ function buatSumber(xml, daftar) {
 // Rumus di template: INDEX(SUMBER!$A:$A,(ROW()-1)*6+COLUMN()), satu kata per baris.
 // Di sini nilai tersimpan nama diisi dan tinggi baris dipastikan 3 cm.
 const LOT_PER_BARIS = 6
-const LOT_BARIS_MAKS = 36 // 36 baris x 6 = 216 kotak (6 halaman penuh, kotak kosong ikut tercetak)
+const LOT_BARIS_MAKS = 42 // 42 baris x 6 = 252 kotak (7 halaman penuh, kotak kosong ikut tercetak)
 const GAYA_LOT_20 = 102 // gaya sel nama LOT yang sama dengan font Aptos Bold 20
 const TINGGI_LOT = '85.15' // 3 cm
 const LOT_BARIS_PER_HALAMAN = 6 // 6 baris lot per halaman A4 landscape
@@ -88,16 +88,16 @@ function buatIndex(xml, daftar) {
   })
 }
 
-// ---- print folio: daftar iuran, 4 blok x 50 baris (200 nomor) (nomor tetap, nama kapital dari SUMBER) ---
+// ---- print folio: daftar iuran, 4 blok x 56 baris (224 nomor) (nomor tetap, nama kapital dari SUMBER) ---
 const KOLOM_LEMBARAN = { B: 'A', E: 'D', H: 'G', K: 'J' } // kolom nama -> kolom nomor
 
-// Lebar huruf kapital (per 1000 em, mirip Arial) x 0,85 untuk font Aptos Narrow 12 pt (16 px).
+// Lebar huruf kapital (per 1000 em, mirip Arial) x 0,85 untuk font Aptos Narrow 11 pt.
 const LEBAR_HURUF = {A:667,B:667,C:722,D:722,E:667,F:611,G:778,H:722,I:278,J:500,K:667,L:556,M:833,N:722,O:778,P:667,Q:778,R:722,S:667,T:611,U:722,V:667,W:944,X:667,Y:667,Z:611,' ':278,'.':278,"'":191,'-':333}
 const BATAS_LEBAR_PX = 100 // kolom nama 15,14 karakter (~111 px) dikurangi spasi dan tepi
 const GAYA_FONT_11 = { 91: 97, 92: 98, 93: 99, 94: 100, 95: 101 } // gaya nama -> gaya yang sama dengan font 11
 
 function terlaluLebar(nama) {
-  const px = [...nama.toUpperCase()].reduce((j, c) => j + (LEBAR_HURUF[c] ?? 600), 0) * 0.85 * 0.016
+  const px = [...nama.toUpperCase()].reduce((j, c) => j + (LEBAR_HURUF[c] ?? 600), 0) * 0.85 * 0.016 * (11 / 12)
   return px > BATAS_LEBAR_PX
 }
 
@@ -110,7 +110,7 @@ function buatLembaran(xml, daftar) {
     /<c r="([BEHK])(\d+)"([^>/]*)>((?:(?!<\/c>)[\s\S])*)<\/c>/g,
     (utuh, kol, noStr, atribut, isi) => {
       const r = Number(noStr)
-      if (r < 3 || r > 52) return utuh
+      if (r < 3 || r > 58) return utuh
       const no = nomor.get(`${KOLOM_LEMBARAN[kol]}${r}`)
       const formula = (isi.match(/<f[\s\S]*?(?:<\/f>|\/>)/) || [''])[0]
       if (!formula || !no) return utuh
