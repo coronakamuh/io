@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ClipboardList, Plus, Trash2, Check, X, Search, Loader2, ArrowUp, ArrowDown, MoveRight, Undo2, Redo2, Cloud, Download, FileText, Sun, Moon, Monitor, Circle, CircleDot } from 'lucide-react'
+import { ClipboardList, Plus, Trash2, Check, X, Search, Loader2, ArrowUp, ArrowDown, MoveRight, Undo2, Redo2, Cloud, Download, FileText, Sun, Moon, Monitor, Circle, CircleDot, History } from 'lucide-react'
 import EmptyState from '../components/EmptyState.jsx'
 import { ambilNama, tambahBanyak, ubahNama, hapusNama, hapusBanyak, simpanUrutan, pesanError } from '../lib/namaApi.js'
 import { geser, pindahKe, beriUrutan } from '../lib/urutan.js'
 import { unduhExcel, MAKS_NAMA } from '../lib/excelExport.js'
+import RiwayatPanel from '../components/RiwayatPanel.jsx'
+import { tulisRiwayat } from '../lib/riwayatApi.js'
 import { unduhPdfSheet, NAMA_SHEET_PDF } from '../lib/pdfSheet.js'
 
 const rapikan = (s) => s.replace(/\s+/g, ' ').trim().toUpperCase()
@@ -28,6 +30,7 @@ export default function Nama({ tema, setTema }) {
   const [posisi, setPosisi] = useState('akhir') // 'akhir' | 'nomor'
   const [diNomor, setDiNomor] = useState('')
   const [mengunduh, setMengunduh] = useState(false)
+  const [bukaRiwayat, setBukaRiwayat] = useState(false)
   const [menuPdf, setMenuPdf] = useState(false)
   const [pdfSedang, setPdfSedang] = useState(null) // indeks sheet yang sedang dibuat
   const [konfirmasi, setKonfirmasi] = useState(null) // { judul, isi, jalankan }
@@ -83,6 +86,22 @@ export default function Nama({ tema, setTema }) {
     })
     return () => cancelAnimationFrame(t)
   }, [fokus])
+
+  const tulisLog = (entri) => tulisRiwayat(entri)
+
+  const ringkasBeda = (dari, ke) => {
+    const idKe = new Map(ke.map((d) => [d.id, d]))
+    const idDari = new Map(dari.map((d) => [d.id, d]))
+    const bagian = []
+    const hilang = dari.filter((d) => !idKe.has(d.id)).map((d) => d.nama)
+    const muncul = ke.filter((d) => !idDari.has(d.id)).map((d) => d.nama)
+    const ganti = ke.filter((d) => idDari.has(d.id) && idDari.get(d.id).nama !== d.nama).map((d) => `${idDari.get(d.id).nama} → ${d.nama}`)
+    if (muncul.length) bagian.push(`nama ditambah: ${muncul.slice(0, 5).join(', ')}${muncul.length > 5 ? ` (+${muncul.length - 5})` : ''}`)
+    if (hilang.length) bagian.push(`nama dibuang: ${hilang.slice(0, 5).join(', ')}${hilang.length > 5 ? ` (+${hilang.length - 5})` : ''}`)
+    if (ganti.length) bagian.push(`nama diganti: ${ganti.slice(0, 3).join('; ')}`)
+    if (!bagian.length) bagian.push('urutan nama dikembalikan')
+    return bagian.join(' | ')
+  }
 
   const catat = () => {
     setRiwayat((r) => [...r.slice(-49), daftarRef.current])
@@ -189,6 +208,9 @@ export default function Nama({ tema, setTema }) {
         jadwalkanSimpan()
       }
       setLokal(list)
+      tulisLog(
+        items.map((it) => ({ aksi: 'tambah', nama: it.nama, nomor: list.findIndex((d) => d.id === it.id) + 1, keterangan: 'nama ditambahkan' })),
+      )
       setFokus({ id: items[0].id, n: Date.now() })
       setBaru('')
       if (lewat.length) setPesan(`${items.length} nama ditambah. Dilewati karena sudah ada: ${lewat.join(', ')}.`)
@@ -205,7 +227,11 @@ export default function Nama({ tema, setTema }) {
     setMenyimpan(true)
     setPesan('')
     try {
+      const lama = daftarRef.current.find((x) => x.id === id)
       const item = await ubahNama(id, nama)
+      if (lama && lama.nama !== item.nama) {
+        tulisLog([{ aksi: 'ubah', nama: item.nama, nomor: daftarRef.current.findIndex((x) => x.id === id) + 1, keterangan: `diubah dari "${lama.nama}" menjadi "${item.nama}"` }])
+      }
       catat()
       serverRef.current = serverRef.current.map((x) => (x.id === id ? { ...x, nama: item.nama } : x))
       setLokal(daftarRef.current.map((x) => (x.id === id ? { ...x, nama: item.nama } : x)))
@@ -248,6 +274,11 @@ export default function Nama({ tema, setTema }) {
     const sama = bernomor.every((d, i) => d.id === daftarRef.current[i]?.id)
     if (sama) return
     setPesan('')
+    const lamaPos = new Map(daftarRef.current.map((d, i) => [d.id, i + 1]))
+    const dipindah = bernomor
+      .filter((d) => pilih.has(d.id) && lamaPos.get(d.id) !== d.urutan)
+      .map((d) => ({ aksi: 'pindah', nama: d.nama, nomor: d.urutan, keterangan: `dipindah dari nomor ${lamaPos.get(d.id)} ke nomor ${d.urutan}` }))
+    tulisLog(dipindah)
     catat()
     setLokal(bernomor)
     jadwalkanSimpan()
@@ -268,6 +299,7 @@ export default function Nama({ tema, setTema }) {
   const urungkan = () => {
     if (riwayat.length === 0) return
     const prev = riwayat[riwayat.length - 1]
+    tulisLog([{ aksi: 'urungkan', keterangan: ringkasBeda(daftarRef.current, prev) }])
     setRiwayat((r) => r.slice(0, -1))
     setMaju((m) => [...m, daftarRef.current])
     pulihkan(prev)
@@ -276,6 +308,7 @@ export default function Nama({ tema, setTema }) {
   const ulangi = () => {
     if (maju.length === 0) return
     const next = maju[maju.length - 1]
+    tulisLog([{ aksi: 'ulangi', keterangan: ringkasBeda(daftarRef.current, next) }])
     setMaju((m) => m.slice(0, -1))
     setRiwayat((r) => [...r, daftarRef.current])
     pulihkan(next)
@@ -331,6 +364,7 @@ export default function Nama({ tema, setTema }) {
     setPesan('')
     try {
       await hapusNama(item.id)
+      tulisLog([{ aksi: 'hapus', nama: item.nama, nomor: daftarRef.current.findIndex((x) => x.id === item.id) + 1, keterangan: 'nama dihapus' }])
       catat()
       serverRef.current = serverRef.current.filter((x) => x.id !== item.id)
       setLokal(daftarRef.current.filter((x) => x.id !== item.id))
@@ -354,6 +388,12 @@ export default function Nama({ tema, setTema }) {
     setPesan('')
     try {
       await hapusBanyak(ids)
+      tulisLog(
+        daftarRef.current
+          .map((d, i) => ({ d, no: i + 1 }))
+          .filter(({ d }) => ids.includes(d.id))
+          .map(({ d, no }) => ({ aksi: 'hapus', nama: d.nama, nomor: no, keterangan: 'nama dihapus' })),
+      )
       catat()
       const hapusSet = new Set(ids)
       serverRef.current = serverRef.current.filter((x) => !hapusSet.has(x.id))
@@ -389,7 +429,7 @@ export default function Nama({ tema, setTema }) {
     <div className={pilih.size > 0 ? 'pb-28' : 'pb-6'}>
       <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--card)]">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-2.5 sm:px-6">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--navy)] text-[var(--on-navy)]">
+          <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--navy)] text-[var(--on-navy)] sm:flex">
             <ClipboardList size={16} />
           </div>
           <div className="min-w-0 flex-1 leading-tight">
@@ -412,6 +452,9 @@ export default function Nama({ tema, setTema }) {
             aria-label={`Ganti tema (sekarang ${LABEL_TEMA[tema] || tema})`}
           >
             <IkonTema size={18} />
+          </button>
+          <button type="button" onClick={() => setBukaRiwayat(true)} className={tombolIkon} title="Riwayat perubahan" aria-label="Riwayat perubahan">
+            <History size={18} />
           </button>
           <div className="relative shrink-0">
             <button
@@ -659,6 +702,8 @@ export default function Nama({ tema, setTema }) {
           </section>
         )}
       </div>
+
+      <RiwayatPanel buka={bukaRiwayat} onTutup={() => setBukaRiwayat(false)} />
 
       {konfirmasi && (
         <div className="fixed inset-0 z-40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={konfirmasi.judul}>
