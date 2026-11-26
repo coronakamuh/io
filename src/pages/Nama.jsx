@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ClipboardList, Plus, Trash2, Check, X, Search, Loader2, ArrowUp, ArrowDown, MoveRight, Undo2, Redo2, Cloud, Download, FileText, Sun, Moon, Monitor } from 'lucide-react'
+import { ClipboardList, Plus, Trash2, Check, X, Search, Loader2, ArrowUp, ArrowDown, MoveRight, Undo2, Redo2, Cloud, Download, FileText, Sun, Moon, Monitor, Circle, CircleDot } from 'lucide-react'
 import EmptyState from '../components/EmptyState.jsx'
 import { ambilNama, tambahBanyak, ubahNama, hapusNama, hapusBanyak, simpanUrutan, pesanError } from '../lib/namaApi.js'
 import { geser, pindahKe, beriUrutan } from '../lib/urutan.js'
@@ -7,8 +7,9 @@ import { unduhExcel, MAKS_NAMA } from '../lib/excelExport.js'
 import { unduhPdfSheet, NAMA_SHEET_PDF } from '../lib/pdfSheet.js'
 
 const rapikan = (s) => s.replace(/\s+/g, ' ').trim().toUpperCase()
-const URUT_TEMA = ['terang', 'gelap', 'sistem']
-const IKON_TEMA = { terang: Sun, gelap: Moon, sistem: Monitor }
+const URUT_TEMA = ['terang', 'gelap', 'neo-putih', 'neo-hitam', 'sistem']
+const LABEL_TEMA = { terang: 'Terang', gelap: 'Gelap', 'neo-putih': 'Neo putih', 'neo-hitam': 'Neo hitam', sistem: 'Sistem' }
+const IKON_TEMA = { terang: Sun, gelap: Moon, 'neo-putih': Circle, 'neo-hitam': CircleDot, sistem: Monitor }
 
 const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-sm'
 const input =
@@ -407,8 +408,8 @@ export default function Nama({ tema, setTema }) {
             type="button"
             onClick={() => setTema(URUT_TEMA[(URUT_TEMA.indexOf(tema) + 1) % URUT_TEMA.length])}
             className={tombolIkon}
-            title={`Tema: ${tema}`}
-            aria-label={`Ganti tema (sekarang ${tema})`}
+            title={`Tema: ${LABEL_TEMA[tema] || tema} (ketuk untuk ganti)`}
+            aria-label={`Ganti tema (sekarang ${LABEL_TEMA[tema] || tema})`}
           >
             <IkonTema size={18} />
           </button>

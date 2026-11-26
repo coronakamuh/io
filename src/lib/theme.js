@@ -14,7 +14,12 @@ function terapkan(pilihan) {
   const gelap =
     pilihan === 'gelap' ||
     (pilihan === 'sistem' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  document.documentElement.classList.toggle('dark', gelap)
+  const root = document.documentElement
+  const neoHitam = pilihan === 'neo-hitam'
+  root.classList.toggle('dark', gelap || neoHitam)
+  root.classList.toggle('neo', pilihan === 'neo-putih' || neoHitam)
+  root.classList.toggle('neo-putih', pilihan === 'neo-putih')
+  root.classList.toggle('neo-hitam', neoHitam)
 }
 
 export function useTema() {
