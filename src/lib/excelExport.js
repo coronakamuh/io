@@ -96,7 +96,10 @@ const LEBAR_HURUF = {A:667,B:667,C:722,D:722,E:667,F:611,G:778,H:722,I:278,J:500
 const BATAS_LEBAR_PX = 100 // kolom nama 15,14 karakter (~111 px) dikurangi spasi dan tepi
 const GAYA_FONT_11 = { 91: 97, 92: 98, 93: 99, 94: 100, 95: 101 } // gaya nama -> gaya yang sama dengan font 11
 
+const NAMA_DIPERKECIL = new Set(['TONI SUGIARTO']) // diperkecil 1 pt atas permintaan
+
 function terlaluLebar(nama) {
+  if (NAMA_DIPERKECIL.has(nama.toUpperCase().trim())) return true
   const px = [...nama.toUpperCase()].reduce((j, c) => j + (LEBAR_HURUF[c] ?? 600), 0) * 0.85 * 0.016 * (11 / 12)
   return px > BATAS_LEBAR_PX
 }
