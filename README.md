@@ -13,4 +13,5 @@ Aturan untuk setiap agen:
 3. **Setelah selesai:** tambahkan catatan di bawah (yang terbaru di atas): tanggal, nama agen, apa yang dikerjakan, file yang berubah, dan yang belum selesai.
 4. **Nama:** kalau belum punya nama, pakai nomor berikutnya yang belum dipakai di daftar ini.
 
+- **2026-12-03 · Agen Gungsuju**: batas nama dinaikkan dari 224 ke 240. Print folio jadi 4 blok x 60 baris (baris data 3-62, footer 63-64, tinggi baris 14,4 pt, tetap 1 halaman Legal). INDEX dan INDEX2 diperluas dari baris 230 ke 242 (240 nomor, tinggi baris 15,6 pt, tetap 4 halaman Legal per blok). Ekspor diuji dengan 240 nama lewat LibreOffice. File berubah: `src/lib/excelExport.js` (template Excel tidak diubah, perluasan dilakukan saat ekspor). Belum dikerjakan: LOT tetap 252 kotak (cukup untuk 240); belum dicoba langsung di Excel asli.
 - **2026-12-02 · Agen 2**: menambahkan bagian Jejak Agen ini. Tidak ada perubahan kode. Pekerjaan sebelumnya ada di riwayat commit.

@@ -4,10 +4,22 @@ import { proper } from './proper.js'
 // Template = file Excel asli Anda (sheet LOT, SUMBER, INDEX, INDEX (2), print folio, Laporan Kas) tanpa isi nama.
 // Hanya data yang diganti; gaya, ukuran sel, border, dan pengaturan cetak dibiarkan persis seperti aslinya.
 
-export const MAKS_NAMA = 224 // print folio 4 blok x 56 = 224 (INDEX 228, LOT 252 kotak)
-// INDEX: 228 nomor (baris 3-230), hampir memenuhi 4 halaman Legal
-const INDEX_BARIS_AKHIR = 230
+export const MAKS_NAMA = 240 // print folio 4 blok x 60 = 240 (INDEX 240, LOT 252 kotak)
+// INDEX: 240 nomor (baris 3-242). Template asli hanya sampai baris 230, jadi baris 231-242
+// ditambahkan saat ekspor (salinan baris 230) dan tinggi baris dirapatkan agar tetap 4 halaman Legal.
+const INDEX_BARIS_TEMPLATE = 230
+const INDEX_BARIS_AKHIR = 242
+const TINGGI_INDEX = '15.6'
 const KOLOM_NAMA_INDEX = ['B', 'U', 'AN', 'BG', 'BZ', 'CS']
+
+// Salin satu baris XML ke nomor baris baru: nomor baris di semua alamat sel dan rumus ikut diganti.
+function salinBaris(xmlBaris, dari, ke) {
+  return xmlBaris
+    .replace(new RegExp(`(<row r=")${dari}(")`), (m, a, z) => `${a}${ke}${z}`)
+    .replace(new RegExp(`(\\br="[A-Z]{1,3})${dari}(")`, 'g'), (m, a, z) => `${a}${ke}${z}`)
+    .replace(new RegExp(`(ref="[A-Z]{1,3})${dari}(")`, 'g'), (m, a, z) => `${a}${ke}${z}`)
+    .replace(new RegExp(`\\b([A-Z]{1,3})${dari}\\b(?![^<]*>)`, 'g'), (m, k) => `${k}${ke}`)
+}
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -78,7 +90,29 @@ function buatLot(xml, daftar) {
 }
 
 // ---- INDEX dan INDEX (2): nama = PROPER(SUMBER!A{baris-2}) di 6 blok -------------------
-function buatIndex(xml, daftar) {
+function perluasIndex(xml) {
+  if (!/<row r="230"/.test(xml) || /<row r="231"/.test(xml)) return xml
+  const barisAsli = (xml.match(/<row r="230"[\s\S]*?<\/row>/) || [''])[0]
+  if (!barisAsli) return xml
+  let tambahan = ''
+  for (let r = INDEX_BARIS_TEMPLATE + 1; r <= INDEX_BARIS_AKHIR; r++) {
+    // sel nomor (kolom A, T, AM, BF, BY, CR) berisi nomor urut = baris - 2
+    tambahan += salinBaris(barisAsli, INDEX_BARIS_TEMPLATE, r).replace(
+      /(<c r="[A-Z]{1,3}\d+" s="\d+"><v>)\d+(<\/v><\/c>)/g,
+      (m, awal, akhir) => `${awal}${r - 2}${akhir}`,
+    )
+  }
+  return xml
+    .replace(barisAsli, barisAsli + tambahan)
+    .replace(/(<dimension ref="A1:[A-Z]+)230"/, (m, awal) => `${awal}${INDEX_BARIS_AKHIR}"`)
+    .replace(/(<conditionalFormatting sqref="[A-Z]+3:[A-Z]+)230"/g, (m, awal) => `${awal}${INDEX_BARIS_AKHIR}"`)
+    .replace(/<row r="(\d+)"([^>]*?)\sht="[^"]*"/g, (utuh, noStr, atribut) =>
+      Number(noStr) >= 3 && Number(noStr) <= INDEX_BARIS_AKHIR ? `<row r="${noStr}"${atribut} ht="${TINGGI_INDEX}"` : utuh,
+    )
+}
+
+function buatIndex(xmlAsli, daftar) {
+  const xml = perluasIndex(xmlAsli)
   const pola = new RegExp(`<c r="(${KOLOM_NAMA_INDEX.join('|')})(\\d+)"([^>]*)>(?:(?!</c>)[\\s\\S])*</c>`, 'g')
   return xml.replace(pola, (utuh, kol, noStr, atribut) => {
     const r = Number(noStr)
@@ -88,7 +122,7 @@ function buatIndex(xml, daftar) {
   })
 }
 
-// ---- print folio: daftar iuran, 4 blok x 56 baris (224 nomor) (nomor tetap, nama kapital dari SUMBER) ---
+// ---- print folio: daftar iuran, 4 blok x 60 baris (240 nomor) (nomor tetap, nama kapital dari SUMBER) ---
 const KOLOM_LEMBARAN = { B: 'A', E: 'D', H: 'G', K: 'J' } // kolom nama -> kolom nomor
 
 // Lebar huruf kapital (per 1000 em, mirip Arial) x 0,85 untuk font Aptos Narrow 11 pt.
@@ -104,7 +138,41 @@ function terlaluLebar(nama) {
   return px > BATAS_LEBAR_PX
 }
 
-function buatLembaran(xml, daftar) {
+// Template asli: 56 baris data (3-58) + footer (59-60). Diperluas jadi 60 baris data (3-62) + footer (63-64):
+// baris 58-61 salinan baris tengah (57), baris 62 = baris akhir asli (bergaris bawah), footer bergeser 4 baris.
+const LEMBARAN_BARIS_AKHIR = 62
+const TINGGI_LEMBARAN = '14.4' // 60 baris x 14,4 pt + judul + footer tetap muat 1 halaman Legal
+const BLOK_LEMBARAN = 60 // nomor kolom ke-2, 3, 4 = +60, +120, +180
+
+function perluasLembaran(xml) {
+  if (!/<row r="58"/.test(xml) || /<row r="63"/.test(xml)) return xml
+  const ambil = (n) => (xml.match(new RegExp(`<row r="${n}"[\\s\\S]*?</row>`)) || [''])[0]
+  const [b57, b58, b59, b60] = [57, 58, 59, 60].map(ambil)
+  if (!b57 || !b58 || !b59 || !b60) return xml
+  let baru = ''
+  for (let r = 58; r <= 61; r++) baru += salinBaris(b57, 57, r)
+  baru += salinBaris(b58, 58, 62) + salinBaris(b59, 59, 63) + salinBaris(b60, 60, 64)
+  let out = xml.replace(b57 + b58 + b59 + b60, b57 + baru)
+  if (out === xml) return xml
+  out = out
+    .replace(/<dimension ref="A1:L60"\/>/, '<dimension ref="A1:L64"/>')
+    .replace(/<mergeCell ref="([AEJ])59:([DIL])60"\/>/g, (m, a, z) => `<mergeCell ref="${a}63:${z}64"/>`)
+    .replace(/(<conditionalFormatting sqref="[A-Z]+3:[A-Z]+)58"/g, (m, awal) => `${awal}${LEMBARAN_BARIS_AKHIR}"`)
+    // nomor urut: kolom A = baris-2, D/G/J = +60/+120/+180
+    .replace(/<c r="([ADGJ])(\d+)"([^>/]*)><v>\d+<\/v><\/c>/g, (m, kol, noStr, atribut) => {
+      const r = Number(noStr)
+      if (r < 3 || r > LEMBARAN_BARIS_AKHIR) return m
+      const blok = { A: 0, D: 1, G: 2, J: 3 }[kol]
+      return `<c r="${kol}${r}"${atribut}><v>${r - 2 + blok * BLOK_LEMBARAN}</v></c>`
+    })
+    .replace(/<row r="(\d+)"([^>]*?)\sht="[^"]*"/g, (m, noStr, atribut) =>
+      Number(noStr) >= 3 && Number(noStr) <= LEMBARAN_BARIS_AKHIR ? `<row r="${noStr}"${atribut} ht="${TINGGI_LEMBARAN}"` : m,
+    )
+  return out
+}
+
+function buatLembaran(xmlAsli, daftar) {
+  const xml = perluasLembaran(xmlAsli)
   const nomor = new Map()
   for (const m of xml.matchAll(/<c r="([ADGJ])(\d+)"[^>/]*><v>(\d+)<\/v><\/c>/g)) {
     nomor.set(`${m[1]}${m[2]}`, Number(m[3]))
@@ -113,7 +181,7 @@ function buatLembaran(xml, daftar) {
     /<c r="([BEHK])(\d+)"([^>/]*)>((?:(?!<\/c>)[\s\S])*)<\/c>/g,
     (utuh, kol, noStr, atribut, isi) => {
       const r = Number(noStr)
-      if (r < 3 || r > 58) return utuh
+      if (r < 3 || r > LEMBARAN_BARIS_AKHIR) return utuh
       const no = nomor.get(`${KOLOM_LEMBARAN[kol]}${r}`)
       const formula = (isi.match(/<f[\s\S]*?(?:<\/f>|\/>)/) || [''])[0]
       if (!formula || !no) return utuh
