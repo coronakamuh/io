@@ -127,7 +127,7 @@ const KOLOM_LEMBARAN = { B: 'A', E: 'D', H: 'G', K: 'J' } // kolom nama -> kolom
 
 // Lebar huruf kapital (per 1000 em, mirip Arial) x 0,85 untuk font Aptos Narrow 11 pt.
 const LEBAR_HURUF = {A:667,B:667,C:722,D:722,E:667,F:611,G:778,H:722,I:278,J:500,K:667,L:556,M:833,N:722,O:778,P:667,Q:778,R:722,S:667,T:611,U:722,V:667,W:944,X:667,Y:667,Z:611,' ':278,'.':278,"'":191,'-':333}
-const BATAS_LEBAR_PX = 100 // kolom nama 15,14 karakter (~111 px) dikurangi spasi dan tepi
+const BATAS_LEBAR_PX = 107 // kolom nama 16,14 karakter (~118 px) dikurangi spasi dan tepi
 const GAYA_FONT_11 = { 91: 97, 92: 98, 93: 99, 94: 100, 95: 101 } // gaya nama -> gaya yang sama dengan font 11
 
 const NAMA_DIPERKECIL = new Set(['TONI SUGIARTO']) // diperkecil 1 pt atas permintaan
@@ -171,8 +171,21 @@ function perluasLembaran(xml) {
   return out
 }
 
+// Kolom nama (B, E, H, K) dilebarkan 1 huruf: 15,14 -> 16,14.
+const KOLOM_NAMA_LEMBARAN = [2, 5, 8, 11]
+const LEBAR_NAMA_LEMBARAN = '16.140625'
+
+function lebarkanKolomNama(xml) {
+  return xml.replace(/<col\b[^>]*\/>/g, (tag) => {
+    const min = Number((tag.match(/\smin="(\d+)"/) || [])[1])
+    const max = Number((tag.match(/\smax="(\d+)"/) || [])[1])
+    if (min !== max || !KOLOM_NAMA_LEMBARAN.includes(min)) return tag
+    return tag.replace(/\swidth="[^"]*"/, ` width="${LEBAR_NAMA_LEMBARAN}"`)
+  })
+}
+
 function buatLembaran(xmlAsli, daftar) {
-  const xml = perluasLembaran(xmlAsli)
+  const xml = lebarkanKolomNama(perluasLembaran(xmlAsli))
   const nomor = new Map()
   for (const m of xml.matchAll(/<c r="([ADGJ])(\d+)"[^>/]*><v>(\d+)<\/v><\/c>/g)) {
     nomor.set(`${m[1]}${m[2]}`, Number(m[3]))
