@@ -365,30 +365,39 @@ async function gambarSheet(doc, zip, info, opsi) {
   for (const [c1, c2] of kelompok) {
     const lebarKel = mulaiKol.get(c2 + 1) - mulaiKol.get(c1)
     let skala = S.fit ? 1 : S.skala
-    if (lebarKel * skala > dataLebar) skala = dataLebar / lebarKel
+    if (opsi.satuHalaman) {
+      // Satu kertas penuh: perbesar/perkecil seragam agar seluruh area cetak (lebar dan tinggi)
+      // pas memenuhi halaman, lalu diletakkan di tengah.
+      const tinggiKel = mulaiBar.get(area.r2 + 1) - mulaiBar.get(area.r1)
+      skala = Math.min(dataLebar / lebarKel, dataTinggi / tinggiKel)
+    } else if (lebarKel * skala > dataLebar) skala = dataLebar / lebarKel
     const tinggiHal = dataTinggi / skala
 
     // halaman baris
     const halaman = []
-    let awal = area.r1
-    let isi = 0
-    for (let r = area.r1; r <= area.r2; r++) {
-      const h = tinggiBar(r)
-      if (r > awal && (isi + h > tinggiHal + 0.01 || S.pemisah.includes(r - 1))) {
-        halaman.push([awal, r - 1])
-        awal = r
-        isi = 0
+    if (opsi.satuHalaman) {
+      halaman.push([area.r1, area.r2])
+    } else {
+      let awal = area.r1
+      let isi = 0
+      for (let r = area.r1; r <= area.r2; r++) {
+        const h = tinggiBar(r)
+        if (r > awal && (isi + h > tinggiHal + 0.01 || S.pemisah.includes(r - 1))) {
+          halaman.push([awal, r - 1])
+          awal = r
+          isi = 0
+        }
+        isi += h
       }
-      isi += h
+      halaman.push([awal, area.r2])
     }
-    halaman.push([awal, area.r2])
 
     for (const [r1, r2] of halaman) {
       const hal = doc.addPage([pw, ph])
       const lebarIsi = (mulaiKol.get(c2 + 1) - mulaiKol.get(c1)) * skala
       const tinggiIsi = (mulaiBar.get(r2 + 1) - mulaiBar.get(r1)) * skala
-      const x0 = S.mg.l + (S.tengahH ? (dataLebar - lebarIsi) / 2 : 0)
-      const y0 = S.mg.t + (S.tengahV ? (dataTinggi - tinggiIsi) / 2 : 0)
+      const x0 = S.mg.l + (S.tengahH || opsi.satuHalaman ? (dataLebar - lebarIsi) / 2 : 0)
+      const y0 = S.mg.t + (S.tengahV || opsi.satuHalaman ? (dataTinggi - tinggiIsi) / 2 : 0)
       const kx = (c) => x0 + (mulaiKol.get(c) - mulaiKol.get(c1)) * skala
       const ky = (r) => y0 + (mulaiBar.get(r) - mulaiBar.get(r1)) * skala
       const Y = (v) => ph - v // balik sumbu
@@ -578,6 +587,8 @@ export async function buatPdfSheet(templateBytes, daftar, indeks) {
     numFmt: gaya.numFmt,
     // INDEX: satu blok (19 kolom) per halaman lebar
     kolomPerKelompok: /^INDEX/.test(jenis) ? 19 : null,
+    // Laporan Kas: seluruh isi dipaskan memenuhi 1 lembar kertas A4
+    satuHalaman: /^LAPORAN KAS/.test(jenis),
   }
   const doc = await PDFDocument.create()
   doc.setTitle(dipilih.nama)
