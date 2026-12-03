@@ -177,10 +177,10 @@ export async function buatXlsx(templateBytes, daftarMentah) {
   zip.file('xl/workbook.xml', rapikanWorkbook(await baca('xl/workbook.xml')))
 
   if (zip.file('xl/sharedStrings.xml')) {
-    zip.file(
-      'xl/sharedStrings.xml',
-      kosongkanStringTakTerpakai(await baca('xl/sharedStrings.xml'), [lot, sumber, index1, index2, lembaran]),
-    )
+    // Semua sheet (termasuk Laporan Kas dan sheet lain di luar lima yang diisi di atas) harus ikut
+    // dihitung; kalau tidak, teks yang hanya dipakai sheet tersebut ikut dikosongkan.
+    const semuaSheet = await Promise.all(zip.file(/^xl\/worksheets\/sheet\d+\.xml$/).map((f) => f.async('string')))
+    zip.file('xl/sharedStrings.xml', kosongkanStringTakTerpakai(await baca('xl/sharedStrings.xml'), semuaSheet))
   }
 
   // calcChain lama tidak cocok lagi; Excel membuatnya ulang sendiri.
