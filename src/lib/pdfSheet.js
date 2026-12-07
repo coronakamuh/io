@@ -280,7 +280,7 @@ async function bacaGambar(zip, jalurSheet) {
 
 // ---------- gambar halaman ----------
 const WINANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
-const GANTI = { '\u2212': '-', '\u2010': '-', '\u2011': '-', '\u00a0': ' ', '\u2009': ' ' }
+const GANTI = { '−': '-', '‐': '-', '‑': '-', ' ': ' ', ' ': ' ' }
 const bersihkan = (s) => [...String(s)].map((ch) => GANTI[ch] || (ch.charCodeAt(0) <= 255 || WINANSI_EXTRA.has(ch) ? ch : '?')).join('')
 
 const TEBAL_GARIS = { hair: 0.25, thin: 0.5, dotted: 0.5, dashed: 0.5, medium: 1, double: 1.5, thick: 1.75 }
@@ -370,7 +370,7 @@ async function gambarSheet(doc, zip, info, opsi) {
       // pas memenuhi halaman, lalu diletakkan di tengah.
       const tinggiKel = mulaiBar.get(area.r2 + 1) - mulaiBar.get(area.r1)
       skala = Math.min(dataLebar / lebarKel, dataTinggi / tinggiKel)
-    } else if (lebarKel * skala > dataLebar) skala = dataLebar / lebarKel
+    } else if (!opsi.tanpaPerkecil && lebarKel * skala > dataLebar) skala = dataLebar / lebarKel
     const tinggiHal = dataTinggi / skala
 
     // halaman baris
@@ -587,6 +587,8 @@ export async function buatPdfSheet(templateBytes, daftar, indeks) {
     numFmt: gaya.numFmt,
     // INDEX: satu blok (19 kolom) per halaman lebar
     kolomPerKelompok: /^INDEX/.test(jenis) ? 19 : null,
+    // INDEX (A4): ukuran huruf dan lebar kolom dipertahankan; blok tidak dikecilkan, cukup ditaruh di tengah.
+    tanpaPerkecil: /^INDEX/.test(jenis),
     // Laporan Kas: seluruh isi dipaskan memenuhi 1 lembar kertas A4
     satuHalaman: /^LAPORAN KAS/.test(jenis),
   }
