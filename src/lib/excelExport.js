@@ -111,16 +111,31 @@ function perluasIndex(xml) {
     )
 }
 
-// INDEX F4 dan INDEX2 F4 dicetak di kertas A4 (kode 9). Skala, margin, rata tengah, huruf, lebar kolom,
-// dan tinggi baris dibiarkan seperti template, jadi satu blok memakai 5 halaman A4 (sebelumnya 4 halaman Legal).
+// INDEX F4 dan INDEX2 F4 dicetak di kertas A4 (kode 9), boleh bolak-balik (dua sisi, balik sisi panjang).
+// Skala, rata tengah, huruf, lebar kolom, dan tinggi baris dibiarkan seperti template. Margin kiri = kanan
+// (0,35") supaya sisi depan dan belakang sejajar. Satu blok dibagi rata 6 halaman x 40 nomor lewat
+// pemisah halaman manual: jumlah halaman genap, jadi tiap blok selalu mulai di sisi depan lembar.
 const KERTAS_A4 = '9'
+const MARGIN_KIRI_KANAN = '0.35'
+const INDEX_BARIS_JUDUL = 2 // baris 1-2 = judul kolom (hanya di halaman pertama blok)
+const INDEX_NOMOR_PER_HALAMAN = 40 // 6 halaman x 40 = 240 nomor
 
-function setKertasA4(xml) {
-  return xml.replace(/(<pageSetup\b[^>]*?)\spaperSize="\d+"/, (m, awal) => `${awal} paperSize="${KERTAS_A4}"`)
+function siapkanCetakIndex(xml) {
+  let out = xml.replace(/(<pageSetup\b[^>]*?)\spaperSize="\d+"/, (m, awal) => `${awal} paperSize="${KERTAS_A4}"`)
+  out = out.replace(/(<pageMargins\b[^>]*?)\sleft="[^"]*"([^>]*?)\sright="[^"]*"/, (m, a, b) =>
+    `${a} left="${MARGIN_KIRI_KANAN}"${b} right="${MARGIN_KIRI_KANAN}"`,
+  )
+  const brk = []
+  for (let r = INDEX_BARIS_JUDUL + INDEX_NOMOR_PER_HALAMAN; r < INDEX_BARIS_AKHIR; r += INDEX_NOMOR_PER_HALAMAN) {
+    brk.push(`<brk id="${r}" max="16383" man="1"/>`)
+  }
+  const blok = `<rowBreaks count="${brk.length}" manualBreakCount="${brk.length}">${brk.join('')}</rowBreaks>`
+  out = out.replace(/<rowBreaks[\s\S]*?<\/rowBreaks>/, '')
+  return out.replace(/(<pageSetup[^>]*\/>)(<headerFooter[\s\S]*?<\/headerFooter>)?/, (m) => m + blok)
 }
 
 function buatIndex(xmlAsli, daftar) {
-  const xml = setKertasA4(perluasIndex(xmlAsli))
+  const xml = siapkanCetakIndex(perluasIndex(xmlAsli))
   const pola = new RegExp(`<c r="(${KOLOM_NAMA_INDEX.join('|')})(\\d+)"([^>]*)>(?:(?!</c>)[\\s\\S])*</c>`, 'g')
   return xml.replace(pola, (utuh, kol, noStr, atribut) => {
     const r = Number(noStr)
