@@ -7,6 +7,7 @@ import { buatXlsx } from './excelExport.js'
 const MDW = 7.6 // piksel per karakter (metrik cetak Excel); lebar kolom dalam pt = lebar x MDW x 0,75
 const KERTAS = { 1: [612, 792], 5: [612, 1008], 9: [595.28, 841.89] } // Letter, Legal, A4
 const INCI = 72
+const JILID_MM = 8 // lebar ruang jilid tambahan untuk sheet INDEX (jilid di kiri)
 
 // ---------- bantu XML ----------
 const lepas = (s) =>
@@ -280,7 +281,7 @@ async function bacaGambar(zip, jalurSheet) {
 
 // ---------- gambar halaman ----------
 const WINANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
-const GANTI = { '−': '-', '‐': '-', '‑': '-', ' ': ' ', ' ': ' ' }
+const GANTI = { '\\u2212': '-', '\\u2010': '-', '\\u2011': '-', '\\u00a0': ' ', '\\u2009': ' ' }
 const bersihkan = (s) => [...String(s)].map((ch) => GANTI[ch] || (ch.charCodeAt(0) <= 255 || WINANSI_EXTRA.has(ch) ? ch : '?')).join('')
 
 const TEBAL_GARIS = { hair: 0.25, thin: 0.5, dotted: 0.5, dashed: 0.5, medium: 1, double: 1.5, thick: 1.75 }
@@ -394,9 +395,12 @@ async function gambarSheet(doc, zip, info, opsi) {
 
     for (const [r1, r2] of halaman) {
       const hal = doc.addPage([pw, ph])
+      // Margin cermin untuk jilid di kiri (cetak dua sisi, balik sisi panjang): halaman ganjil (depan)
+      // bergeser ke kanan, halaman genap (belakang) ke kiri, masing-masing setengah lebar jilid.
+      const geserJilid = opsi.jilidKiriPt ? (doc.getPageCount() % 2 === 1 ? 1 : -1) * (opsi.jilidKiriPt / 2) : 0
       const lebarIsi = (mulaiKol.get(c2 + 1) - mulaiKol.get(c1)) * skala
       const tinggiIsi = (mulaiBar.get(r2 + 1) - mulaiBar.get(r1)) * skala
-      const x0 = S.mg.l + (S.tengahH || opsi.satuHalaman ? (dataLebar - lebarIsi) / 2 : 0)
+      const x0 = S.mg.l + (S.tengahH || opsi.satuHalaman ? (dataLebar - lebarIsi) / 2 : 0) + geserJilid
       const y0 = S.mg.t + (S.tengahV || opsi.satuHalaman ? (dataTinggi - tinggiIsi) / 2 : 0)
       const kx = (c) => x0 + (mulaiKol.get(c) - mulaiKol.get(c1)) * skala
       const ky = (r) => y0 + (mulaiBar.get(r) - mulaiBar.get(r1)) * skala
@@ -589,6 +593,8 @@ export async function buatPdfSheet(templateBytes, daftar, indeks) {
     kolomPerKelompok: /^INDEX/.test(jenis) ? 19 : null,
     // INDEX (A4): ukuran huruf dan lebar kolom dipertahankan; blok tidak dikecilkan, cukup ditaruh di tengah.
     tanpaPerkecil: /^INDEX/.test(jenis),
+    // INDEX: ruang jilid 8 mm di sisi kiri halaman depan (kanan halaman belakang); 6 halaman per blok = genap.
+    jilidKiriPt: /^INDEX/.test(jenis) ? (JILID_MM * 72) / 25.4 : 0,
     // Laporan Kas: seluruh isi dipaskan memenuhi 1 lembar kertas A4
     satuHalaman: /^LAPORAN KAS/.test(jenis),
   }
