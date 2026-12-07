@@ -6,7 +6,7 @@ import { proper } from './proper.js'
 
 export const MAKS_NAMA = 240 // print folio 4 blok x 60 = 240 (INDEX 240, LOT 252 kotak)
 // INDEX: 240 nomor (baris 3-242). Template asli hanya sampai baris 230, jadi baris 231-242
-// ditambahkan saat ekspor (salinan baris 230) dan tinggi baris dirapatkan agar tetap 4 halaman Legal.
+// ditambahkan saat ekspor (salinan baris 230); tinggi baris 15,6 pt dan huruf tidak berubah.
 const INDEX_BARIS_TEMPLATE = 230
 const INDEX_BARIS_AKHIR = 242
 const TINGGI_INDEX = '15.6'
@@ -111,8 +111,16 @@ function perluasIndex(xml) {
     )
 }
 
+// INDEX F4 dan INDEX2 F4 dicetak di kertas A4 (kode 9). Skala, margin, rata tengah, huruf, lebar kolom,
+// dan tinggi baris dibiarkan seperti template, jadi satu blok memakai 5 halaman A4 (sebelumnya 4 halaman Legal).
+const KERTAS_A4 = '9'
+
+function setKertasA4(xml) {
+  return xml.replace(/(<pageSetup\b[^>]*?)\spaperSize="\d+"/, (m, awal) => `${awal} paperSize="${KERTAS_A4}"`)
+}
+
 function buatIndex(xmlAsli, daftar) {
-  const xml = perluasIndex(xmlAsli)
+  const xml = setKertasA4(perluasIndex(xmlAsli))
   const pola = new RegExp(`<c r="(${KOLOM_NAMA_INDEX.join('|')})(\\d+)"([^>]*)>(?:(?!</c>)[\\s\\S])*</c>`, 'g')
   return xml.replace(pola, (utuh, kol, noStr, atribut) => {
     const r = Number(noStr)
@@ -184,8 +192,17 @@ function lebarkanKolomNama(xml) {
   })
 }
 
+// Judul kolom iuran di baris 2 (C, F, I, L): "Rp" diganti "10".
+const JUDUL_IURAN = '10'
+
+function gantiJudulIuran(xml) {
+  return xml.replace(/<c r="([CFIL])2"([^>]*?) t="s"><v>2<\/v><\/c>/g, (m, kol, atribut) =>
+    `<c r="${kol}2"${atribut} t="inlineStr"><is><t>${JUDUL_IURAN}</t></is></c>`,
+  )
+}
+
 function buatLembaran(xmlAsli, daftar) {
-  const xml = lebarkanKolomNama(perluasLembaran(xmlAsli))
+  const xml = gantiJudulIuran(lebarkanKolomNama(perluasLembaran(xmlAsli)))
   const nomor = new Map()
   for (const m of xml.matchAll(/<c r="([ADGJ])(\d+)"[^>/]*><v>(\d+)<\/v><\/c>/g)) {
     nomor.set(`${m[1]}${m[2]}`, Number(m[3]))
