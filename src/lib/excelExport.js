@@ -6,10 +6,11 @@ import { proper } from './proper.js'
 
 export const MAKS_NAMA = 240 // print folio 4 blok x 60 = 240 (INDEX 240, LOT 252 kotak)
 // INDEX: 240 nomor (baris 3-242). Template asli hanya sampai baris 230, jadi baris 231-242
-// ditambahkan saat ekspor (salinan baris 230); tinggi baris 15,6 pt dan huruf tidak berubah.
+// ditambahkan saat ekspor (salinan baris 230); huruf tidak berubah. Tinggi baris 18 pt (kelipatan 0,75 pt, jadi
+// tidak dibulatkan Excel): 40 nomor + judul muat A4 dengan sisa 24 pt, halaman lain sisa sekitar 79 pt.
 const INDEX_BARIS_TEMPLATE = 230
 const INDEX_BARIS_AKHIR = 242
-const TINGGI_INDEX = '15.6'
+const TINGGI_INDEX = '18'
 const KOLOM_NAMA_INDEX = ['B', 'U', 'AN', 'BG', 'BZ', 'CS']
 
 // Salin satu baris XML ke nomor baris baru: nomor baris di semua alamat sel dan rumus ikut diganti.
@@ -112,7 +113,7 @@ function perluasIndex(xml) {
 }
 
 // INDEX F4 dan INDEX2 F4 dicetak di kertas A4 (kode 9), boleh bolak-balik (dua sisi, balik sisi panjang).
-// Skala, rata tengah, huruf, lebar kolom, dan tinggi baris dibiarkan seperti template. Margin kiri = kanan
+// Skala, rata tengah, huruf, dan lebar kolom dibiarkan seperti template. Margin kiri = kanan
 // (0,35") supaya sisi depan dan belakang sejajar. Satu blok dibagi rata 6 halaman x 40 nomor lewat
 // pemisah halaman manual: jumlah halaman genap, jadi tiap blok selalu mulai di sisi depan lembar.
 const KERTAS_A4 = '9'
