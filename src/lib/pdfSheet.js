@@ -281,7 +281,7 @@ async function bacaGambar(zip, jalurSheet) {
 
 // ---------- gambar halaman ----------
 const WINANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
-const GANTI = { '\\u2212': '-', '\\u2010': '-', '\\u2011': '-', '\\u00a0': ' ', '\\u2009': ' ' }
+const GANTI = { '−': '-', '‐': '-', '‑': '-', ' ': ' ', ' ': ' ' }
 const bersihkan = (s) => [...String(s)].map((ch) => GANTI[ch] || (ch.charCodeAt(0) <= 255 || WINANSI_EXTRA.has(ch) ? ch : '?')).join('')
 
 const TEBAL_GARIS = { hair: 0.25, thin: 0.5, dotted: 0.5, dashed: 0.5, medium: 1, double: 1.5, thick: 1.75 }
