@@ -556,7 +556,7 @@ async function gambarSheet(doc, zip, info, opsi) {
 }
 
 // ---------- titik masuk ----------
-export const NAMA_SHEET_PDF = ['LOT A4', 'SUMBER', 'INDEX F4', 'INDEX2 F4', 'print folio', 'Laporan Kas A4']
+export const NAMA_SHEET_PDF = ['LOT A4', 'SUMBER', 'INDEX F4', 'INDEX2 F4', 'INDEX3 F4', 'print folio', 'Laporan Kas A4']
 
 export async function buatPdfSheet(templateBytes, daftar, indeks) {
   const zip = await buatXlsx(templateBytes, daftar)

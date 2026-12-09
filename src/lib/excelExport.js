@@ -112,6 +112,62 @@ function perluasIndex(xml) {
     )
 }
 
+// INDEX3 F4 = sheet baru untuk judul kolom bernomor 205-240 (INDEX F4 = 1-102, INDEX2 F4 = 103-204 tidak berubah,
+// tetap 36 halaman). Dibuat saat ekspor dari salinan INDEX2 (sheet4): hanya 3 blok pertama yang dipakai, yaitu
+// 205-221 (17 kolom), 222-238 (17 kolom), dan 239-240 (2 kolom). Gaya, garis diagonal judul, zebra, lebar kolom,
+// dan rumus nama ikut tersalin. Blok pertama, kedua, ketiga mulai di kolom 1, 20, 39.
+const BLOK_INDEX3 = [
+  { awal: 1, isi: 17, nomorAwal: 205 },
+  { awal: 20, isi: 17, nomorAwal: 222 },
+  { awal: 39, isi: 2, nomorAwal: 239 },
+]
+const KOLOM_AKHIR_INDEX3 = 42 // kolom AP
+const NAMA_SHEET_INDEX3 = 'INDEX3 F4'
+
+function hurufKol(n) {
+  let h = ''
+  for (; n > 0; n = Math.floor((n - 1) / 26)) h = String.fromCharCode(65 + ((n - 1) % 26)) + h
+  return h
+}
+function nomorKol(h) {
+  return [...h].reduce((j, c) => j * 26 + c.charCodeAt(0) - 64, 0)
+}
+
+function potongKeIndex3(xml) {
+  let out = xml.replace(/<row r="(\d+)"([^>]*)>([\s\S]*?)<\/row>/g, (utuh, noStr, atribut, isi) => {
+    const r = Number(noStr)
+    const sisa = isi.replace(/<c r="([A-Z]{1,3})\d+"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g, (c, kol) => {
+      const k = nomorKol(kol)
+      if (k > KOLOM_AKHIR_INDEX3) return ''
+      const blok = BLOK_INDEX3.find((b) => k >= b.awal && k < b.awal + 19)
+      if (!blok || k - blok.awal >= 2 + blok.isi) return ''
+      if (r === 2 && k - blok.awal >= 2) {
+        return c.replace(/(<v>)\d+(<\/v>)/, (x, a, z) => `${a}${blok.nomorAwal + (k - blok.awal - 2)}${z}`)
+      }
+      return c
+    })
+    return `<row r="${noStr}"${atribut.replace(/spans="1:\d+"/, `spans="1:${KOLOM_AKHIR_INDEX3}"`)}>${sisa}</row>`
+  })
+  out = out.replace(/(<dimension ref="A1:)[A-Z]+(\d+")/, (m, a, z) => `${a}${hurufKol(KOLOM_AKHIR_INDEX3)}${z}`)
+  // zebra: hanya untuk 3 blok yang dipakai
+  out = out.replace(/<conditionalFormatting sqref="([A-Z]+)3:([A-Z]+)(\d+)">[\s\S]*?<\/conditionalFormatting>/g, (cf, k1, k2, baris) => {
+    const awal = nomorKol(k1)
+    const blok = BLOK_INDEX3.find((b) => b.awal + 1 === awal)
+    if (!blok) return ''
+    return cf.replace(/sqref="[^"]*"/, `sqref="${k1}3:${hurufKol(awal + blok.isi)}${baris}"`)
+  })
+  // sheet baru tidak punya berkas pengaturan printer sendiri
+  return out.replace(/(<pageSetup\b[^>]*?)\sr:id="[^"]*"/, '$1')
+}
+
+function tambahSheetIndex3(wb, rels, tipe) {
+  return {
+    wb: wb.replace(/(<sheet name="INDEX2 F4"[^>]*\/>)/, `$1<sheet name="${NAMA_SHEET_INDEX3}" sheetId="10" r:id="rId13"/>`),
+    rels: rels.replace('</Relationships>', '<Relationship Id="rId13" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet7.xml"/></Relationships>'),
+    tipe: tipe.replace('</Types>', '<Override PartName="/xl/worksheets/sheet7.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
+  }
+}
+
 // INDEX F4 dan INDEX2 F4 dicetak di kertas A4 (kode 9), boleh bolak-balik (dua sisi, balik sisi panjang).
 // Skala, huruf, dan lebar kolom dibiarkan seperti template. Margin kiri = kanan (0,35") supaya sisi depan dan
 // belakang sejajar; margin atas = bawah (0,3") dan rata tengah vertikal dihidupkan. Satu blok dibagi rata 6 halaman x 40 nomor lewat
@@ -142,8 +198,9 @@ function siapkanCetakIndex(xml) {
   return out.replace(/(<pageSetup[^>]*\/>)(<headerFooter[\s\S]*?<\/headerFooter>)?/, (m) => m + blok)
 }
 
-function buatIndex(xmlAsli, daftar) {
-  const xml = siapkanCetakIndex(perluasIndex(xmlAsli))
+function buatIndex(xmlAsli, daftar, sebagianIndex3 = false) {
+  const diperluas = perluasIndex(xmlAsli)
+  const xml = siapkanCetakIndex(sebagianIndex3 ? potongKeIndex3(diperluas) : diperluas)
   const pola = new RegExp(`<c r="(${KOLOM_NAMA_INDEX.join('|')})(\\d+)"([^>]*)>(?:(?!</c>)[\\s\\S])*</c>`, 'g')
   return xml.replace(pola, (utuh, kol, noStr, atribut) => {
     const r = Number(noStr)
@@ -287,6 +344,7 @@ export async function buatXlsx(templateBytes, daftarMentah) {
   const sumber = buatSumber(s2, daftar)
   const index1 = buatIndex(s3, daftar)
   const index2 = buatIndex(s4, daftar)
+  const index3 = buatIndex(s4, daftar, true)
   const lembaran = buatLembaran(s5, daftar)
 
   zip.file('xl/worksheets/sheet1.xml', lot)
@@ -294,8 +352,10 @@ export async function buatXlsx(templateBytes, daftarMentah) {
   zip.file('xl/worksheets/sheet3.xml', index1)
   zip.file('xl/worksheets/sheet4.xml', index2)
   zip.file('xl/worksheets/sheet5.xml', lembaran)
+  zip.file('xl/worksheets/sheet7.xml', index3)
 
-  zip.file('xl/workbook.xml', rapikanWorkbook(await baca('xl/workbook.xml')))
+  const tambah = tambahSheetIndex3(rapikanWorkbook(await baca('xl/workbook.xml')), await baca('xl/_rels/workbook.xml.rels'), await baca('[Content_Types].xml'))
+  zip.file('xl/workbook.xml', tambah.wb)
 
   if (zip.file('xl/sharedStrings.xml')) {
     // Semua sheet (termasuk Laporan Kas dan sheet lain di luar lima yang diisi di atas) harus ikut
@@ -308,11 +368,11 @@ export async function buatXlsx(templateBytes, daftarMentah) {
   if (zip.file('xl/calcChain.xml')) zip.remove('xl/calcChain.xml')
   zip.file(
     '[Content_Types].xml',
-    (await baca('[Content_Types].xml')).replace(/<Override[^>]*calcChain[^>]*\/>/, ''),
+    tambah.tipe.replace(/<Override[^>]*calcChain[^>]*\/>/, ''),
   )
   zip.file(
     'xl/_rels/workbook.xml.rels',
-    (await baca('xl/_rels/workbook.xml.rels')).replace(/<Relationship[^>]*calcChain[^>]*\/>/, ''),
+    tambah.rels.replace(/<Relationship[^>]*calcChain[^>]*\/>/, ''),
   )
 
   return zip
