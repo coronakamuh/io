@@ -132,16 +132,17 @@ function perluasIndex(xml) {
     )
 }
 
-// INDEX3 F4 = sheet baru untuk judul kolom bernomor 205-240 (INDEX F4 = 1-102, INDEX2 F4 = 103-204 tidak berubah,
+// INDEX3 F4 = sheet baru untuk judul kolom bernomor 205-255 (INDEX F4 = 1-102, INDEX2 F4 = 103-204 tidak berubah,
 // tetap 36 halaman). Dibuat saat ekspor dari salinan INDEX2 (sheet4): hanya 3 blok pertama yang dipakai, yaitu
-// 205-221 (17 kolom), 222-238 (17 kolom), dan 239-240 (2 kolom). Gaya, garis diagonal judul, zebra, lebar kolom,
-// dan rumus nama ikut tersalin. Blok pertama, kedua, ketiga mulai di kolom 1, 20, 39.
+// 205-221, 222-238, dan 239-255 (masing-masing 17 kolom; nomor 241-255 hanya judul kolom kosong untuk cadangan).
+// Gaya, garis diagonal judul, zebra, lebar kolom, dan rumus nama ikut tersalin. Blok pertama, kedua, ketiga mulai
+// di kolom 1, 20, 39. Total 3 blok x 6 halaman = 18 halaman.
 const BLOK_INDEX3 = [
   { awal: 1, isi: 17, nomorAwal: 205 },
   { awal: 20, isi: 17, nomorAwal: 222 },
-  { awal: 39, isi: 2, nomorAwal: 239 },
+  { awal: 39, isi: 17, nomorAwal: 239 },
 ]
-const KOLOM_AKHIR_INDEX3 = 42 // kolom AP
+const KOLOM_AKHIR_INDEX3 = 57 // kolom BE
 const NAMA_SHEET_INDEX3 = 'INDEX3 F4'
 
 function hurufKol(n) {
