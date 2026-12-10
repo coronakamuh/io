@@ -6,13 +6,13 @@ import { buatPdfSheet, NAMA_SHEET_PDF } from './pdfSheet.js'
 // jadi tampilan dan ukurannya tidak berubah.
 // Margin cermin jilid: tiap sheet memakai nomor halaman ganjil = sisi depan. Jumlah halaman tiap sheet genap
 // (36, 36, 18), jadi halaman pertama sheet berikutnya tetap jatuh di sisi depan lembar dan cermin tetap sinkron.
-export const NAMA_PDF_INDEX_GABUNGAN = 'INDEX Semua (1-255)'
+export const NAMA_PDF_INDEX_GABUNGAN = 'INDEX'
 export const KUNCI_PDF_INDEX_GABUNGAN = 'index-gabungan'
 
 export async function buatPdfIndexGabungan(templateBytes, daftar) {
   const indeks = NAMA_SHEET_PDF.map((nama, i) => (/^INDEX/.test(nama) ? i : -1)).filter((i) => i >= 0)
   const gabungan = await PDFDocument.create()
-  gabungan.setTitle('INDEX Semua')
+  gabungan.setTitle('INDEX')
   gabungan.setCreator('Lot Undian')
   for (const i of indeks) {
     const { bytes } = await buatPdfSheet(templateBytes, daftar, i)
@@ -21,7 +21,7 @@ export async function buatPdfIndexGabungan(templateBytes, daftar) {
     const halaman = await gabungan.copyPages(sumber, sumber.getPageIndices())
     halaman.forEach((h) => gabungan.addPage(h))
   }
-  return { bytes: await gabungan.save(), nama: 'INDEX Semua' }
+  return { bytes: await gabungan.save(), nama: 'INDEX' }
 }
 
 export async function unduhPdfIndexGabungan(daftar) {
