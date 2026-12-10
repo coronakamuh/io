@@ -7,6 +7,7 @@ import { unduhExcel, MAKS_NAMA } from '../lib/excelExport.js'
 import RiwayatPanel from '../components/RiwayatPanel.jsx'
 import { tulisRiwayat } from '../lib/riwayatApi.js'
 import { unduhPdfSheet, unduhPdfIndexTengah, NAMA_SHEET_PDF } from '../lib/pdfSheet.js'
+import { unduhPdfIndexGabungan, NAMA_PDF_INDEX_GABUNGAN, KUNCI_PDF_INDEX_GABUNGAN } from '../lib/pdfIndexGabungan.js'
 
 const rapikan = (s) => s.replace(/\s+/g, ' ').trim().toUpperCase()
 const URUT_TEMA = ['terang', 'gelap', 'neo-putih', 'neo-hitam', 'sistem']
@@ -247,7 +248,9 @@ export default function Nama({ tema, setTema }) {
     setPdfSedang(i)
     setGalatUnduh('')
     try {
-      await unduhPdfSheet(daftarRef.current.map((d) => d.nama), i)
+      const namaDaftar = daftarRef.current.map((d) => d.nama)
+      if (i === KUNCI_PDF_INDEX_GABUNGAN) await unduhPdfIndexGabungan(namaDaftar)
+      else await unduhPdfSheet(namaDaftar, i)
       setMenuPdf(false)
     } catch (e) {
       setGalatUnduh(e?.message || 'Gagal membuat PDF. Coba lagi.')
@@ -509,6 +512,17 @@ export default function Nama({ tema, setTema }) {
                   >
                     sementara
                     {pdfSedang === 'sementara' ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} className="text-[var(--muted)]" />}
+                  </button>
+                  <div className="my-1 border-t border-[var(--line)]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={pdfSedang !== null}
+                    onClick={() => unduhPdf(KUNCI_PDF_INDEX_GABUNGAN)}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--text)] hover:bg-[var(--navy-soft)] disabled:opacity-60"
+                  >
+                    {NAMA_PDF_INDEX_GABUNGAN}
+                    {pdfSedang === KUNCI_PDF_INDEX_GABUNGAN ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} className="text-[var(--muted)]" />}
                   </button>
                 </div>
               </>
