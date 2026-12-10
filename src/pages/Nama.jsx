@@ -6,7 +6,7 @@ import { geser, pindahKe, beriUrutan } from '../lib/urutan.js'
 import { unduhExcel, MAKS_NAMA } from '../lib/excelExport.js'
 import RiwayatPanel from '../components/RiwayatPanel.jsx'
 import { tulisRiwayat } from '../lib/riwayatApi.js'
-import { unduhPdfSheet, NAMA_SHEET_PDF } from '../lib/pdfSheet.js'
+import { unduhPdfSheet, unduhPdfIndexTengah, NAMA_SHEET_PDF } from '../lib/pdfSheet.js'
 
 const rapikan = (s) => s.replace(/\s+/g, ' ').trim().toUpperCase()
 const URUT_TEMA = ['terang', 'gelap', 'neo-putih', 'neo-hitam', 'sistem']
@@ -257,6 +257,20 @@ export default function Nama({ tema, setTema }) {
     }
   }
 
+  const unduhPdfSementara = async () => {
+    setPdfSedang('sementara')
+    setGalatUnduh('')
+    try {
+      await unduhPdfIndexTengah(daftarRef.current.map((d) => d.nama))
+      setMenuPdf(false)
+    } catch (e) {
+      setGalatUnduh(e?.message || 'Gagal membuat PDF. Coba lagi.')
+      setMenuPdf(false)
+    } finally {
+      setPdfSedang(null)
+    }
+  }
+
   const unduh = async () => {
     setMengunduh(true)
     setGalatUnduh('')
@@ -486,6 +500,16 @@ export default function Nama({ tema, setTema }) {
                       {pdfSedang === i ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} className="text-[var(--muted)]" />}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={pdfSedang !== null}
+                    onClick={unduhPdfSementara}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--text)] hover:bg-[var(--navy-soft)] disabled:opacity-60"
+                  >
+                    sementara
+                    {pdfSedang === 'sementara' ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} className="text-[var(--muted)]" />}
+                  </button>
                 </div>
               </>
             )}

@@ -400,8 +400,9 @@ async function gambarSheet(doc, zip, info, opsi) {
       const geserJilid = opsi.jilidKiriPt ? (doc.getPageCount() % 2 === 1 ? 1 : -1) * (opsi.jilidKiriPt / 2) : 0
       const lebarIsi = (mulaiKol.get(c2 + 1) - mulaiKol.get(c1)) * skala
       const tinggiIsi = (mulaiBar.get(r2 + 1) - mulaiBar.get(r1)) * skala
-      const x0 = S.mg.l + (S.tengahH || opsi.satuHalaman ? (dataLebar - lebarIsi) / 2 : 0) + geserJilid
-      const y0 = S.mg.t + (S.tengahV || opsi.satuHalaman ? (dataTinggi - tinggiIsi) / 2 : 0)
+      // opsi.tengahHalaman (tombol "sementara"): isi tiap halaman ditaruh persis di tengah kertas (kiri, kanan, atas, bawah), tanpa geser jilid.
+      const x0 = opsi.tengahHalaman ? (pw - lebarIsi) / 2 : S.mg.l + (S.tengahH || opsi.satuHalaman ? (dataLebar - lebarIsi) / 2 : 0) + geserJilid
+      const y0 = opsi.tengahHalaman ? (ph - tinggiIsi) / 2 : S.mg.t + (S.tengahV || opsi.satuHalaman ? (dataTinggi - tinggiIsi) / 2 : 0)
       const kx = (c) => x0 + (mulaiKol.get(c) - mulaiKol.get(c1)) * skala
       const ky = (r) => y0 + (mulaiBar.get(r) - mulaiBar.get(r1)) * skala
       const Y = (v) => ph - v // balik sumbu
@@ -579,7 +580,7 @@ function terapkanWarnaIndex(gaya) {
 // ---------- titik masuk ----------
 export const NAMA_SHEET_PDF = ['LOT A4', 'SUMBER', 'INDEX F4', 'INDEX2 F4', 'INDEX3 F4', 'print folio', 'Laporan Kas A4']
 
-export async function buatPdfSheet(templateBytes, daftar, indeks) {
+export async function buatPdfSheet(templateBytes, daftar, indeks, pilihan = {}) {
   const zip = await buatXlsx(templateBytes, daftar)
   const baca = (p) => zip.file(p).async('string')
   const wb = await baca('xl/workbook.xml')
@@ -621,6 +622,10 @@ export async function buatPdfSheet(templateBytes, daftar, indeks) {
     satuHalaman: /^LAPORAN KAS/.test(jenis),
     indexSheet: /^INDEX/.test(jenis), // sheet INDEX/INDEX2/INDEX3 (latar angka judul kolom)
   }
+  if (pilihan.tengahHalaman) {
+    opsi.tengahHalaman = true
+    opsi.jilidKiriPt = 0
+  }
   const doc = await PDFDocument.create()
   doc.setTitle(dipilih.nama)
   doc.setCreator('Lot Undian')
@@ -637,6 +642,23 @@ export async function unduhPdfSheet(daftar, indeks) {
   const a = document.createElement('a')
   a.href = href
   a.download = `${nama.replace(/[^\w\- ]+/g, '').trim() || 'sheet'}.pdf`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 1000)
+}
+
+// Tombol "sementara": PDF INDEX F4 dengan isi tiap halaman rata tengah (atas, bawah, kiri, kanan).
+// Jalur terpisah; unduhPdfSheet (tombol INDEX F4) tidak berubah.
+export async function unduhPdfIndexTengah(daftar) {
+  const url = `${import.meta.env.BASE_URL}template-lot-index.xlsx`
+  const res = await fetch(`${url}?v=${Date.now()}`, { cache: 'no-store' })
+  if (!res.ok) throw new Error('Template Excel tidak ditemukan.')
+  const { bytes, nama } = await buatPdfSheet(await res.arrayBuffer(), daftar, NAMA_SHEET_PDF.indexOf('INDEX F4'), { tengahHalaman: true })
+  const href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
+  const a = document.createElement('a')
+  a.href = href
+  a.download = `${nama.replace(/[^\w\- ]+/g, '').trim() || 'sheet'} sementara.pdf`
   document.body.appendChild(a)
   a.click()
   a.remove()
