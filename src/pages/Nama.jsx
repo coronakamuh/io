@@ -7,6 +7,7 @@ import { unduhExcel, MAKS_NAMA } from '../lib/excelExport.js'
 import RiwayatPanel from '../components/RiwayatPanel.jsx'
 import { tulisRiwayat } from '../lib/riwayatApi.js'
 import { unduhPdfSheet, unduhPdfIndexTengah, NAMA_SHEET_PDF } from '../lib/pdfSheet.js'
+import { unduhPdfIndexGabungan, NAMA_PDF_INDEX_GABUNGAN, KUNCI_PDF_INDEX_GABUNGAN } from '../lib/pdfIndexGabungan.js'
 
 const rapikan = (s) => s.replace(/\s+/g, ' ').trim().toUpperCase()
 const URUT_TEMA = ['terang', 'gelap', 'neo-putih', 'neo-hitam', 'sistem']
@@ -247,7 +248,9 @@ export default function Nama({ tema, setTema }) {
     setPdfSedang(i)
     setGalatUnduh('')
     try {
-      await unduhPdfSheet(daftarRef.current.map((d) => d.nama), i)
+      const namaDaftar = daftarRef.current.map((d) => d.nama)
+      if (i === KUNCI_PDF_INDEX_GABUNGAN) await unduhPdfIndexGabungan(namaDaftar)
+      else await unduhPdfSheet(namaDaftar, i)
       setMenuPdf(false)
     } catch (e) {
       setGalatUnduh(e?.message || 'Gagal membuat PDF. Coba lagi.')
@@ -487,19 +490,25 @@ export default function Nama({ tema, setTema }) {
                 <div className="fixed inset-0 z-30" onClick={() => pdfSedang === null && setMenuPdf(false)} />
                 <div role="menu" className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-1.5 shadow-xl">
                   <p className="px-3 pb-1 pt-1.5 text-xs text-[var(--muted)]">Unduh PDF per sheet</p>
-                  {NAMA_SHEET_PDF.map((nama, i) => (
-                    <button
-                      key={nama}
-                      type="button"
-                      role="menuitem"
-                      disabled={pdfSedang !== null}
-                      onClick={() => unduhPdf(i)}
-                      className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--text)] hover:bg-[var(--navy-soft)] disabled:opacity-60"
-                    >
-                      {nama}
-                      {pdfSedang === i ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} className="text-[var(--muted)]" />}
-                    </button>
-                  ))}
+                  {NAMA_SHEET_PDF.map((nama, i) => {
+                    // INDEX F4, INDEX2 F4, INDEX3 F4 digabung jadi satu tombol "INDEX" (di posisi INDEX F4)
+                    const sheetIndex = /^INDEX/.test(nama)
+                    if (sheetIndex && i !== NAMA_SHEET_PDF.findIndex((n) => /^INDEX/.test(n))) return null
+                    const kunci = sheetIndex ? KUNCI_PDF_INDEX_GABUNGAN : i
+                    return (
+                      <button
+                        key={nama}
+                        type="button"
+                        role="menuitem"
+                        disabled={pdfSedang !== null}
+                        onClick={() => unduhPdf(kunci)}
+                        className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--text)] hover:bg-[var(--navy-soft)] disabled:opacity-60"
+                      >
+                        {sheetIndex ? NAMA_PDF_INDEX_GABUNGAN : nama}
+                        {pdfSedang === kunci ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} className="text-[var(--muted)]" />}
+                      </button>
+                    )
+                  })}
                   <button
                     type="button"
                     role="menuitem"
