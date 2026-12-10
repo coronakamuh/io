@@ -49,9 +49,29 @@ function buatSumber(xml, daftar) {
 // Di sini nilai tersimpan nama diisi dan tinggi baris dipastikan 3 cm.
 const LOT_PER_BARIS = 6
 const LOT_BARIS_MAKS = 42 // 42 baris x 6 = 252 kotak (7 halaman penuh, kotak kosong ikut tercetak)
-const GAYA_LOT_20 = 102 // gaya sel nama LOT yang sama dengan font Aptos Bold 20
 const TINGGI_LOT = '85.15' // 3 cm
 const LOT_BARIS_PER_HALAMAN = 6 // 6 baris lot per halaman A4 landscape
+
+// Gaya sel nama LOT dengan huruf 20 (untuk nama pendek). Template tidak selalu menyimpannya, jadi dibuat saat ekspor:
+// salinan gaya sel LOT yang dipakai template, dengan font yang sama tetapi ukuran 20. Mengembalikan styles.xml baru
+// dan nomor gayanya; kalau gagal, nomor gaya LOT asli dipakai (nama tetap tercetak, hanya hurufnya tidak diperbesar).
+function tambahGayaLot20(stylesXml, lotXml) {
+  const dasar = Number((lotXml.match(/<c r="[A-F]\d+" s="(\d+)"/) || [])[1])
+  const blokXf = stylesXml.match(/<cellXfs count="(\d+)">([\s\S]*?)<\/cellXfs>/)
+  const blokFont = stylesXml.match(/<fonts count="(\d+)"([^>]*)>([\s\S]*?)<\/fonts>/)
+  if (!Number.isFinite(dasar) || !blokXf || !blokFont) return { xml: stylesXml, gaya: Number.isFinite(dasar) ? dasar : 0 }
+  const xfs = blokXf[2].match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g) || []
+  const fonts = blokFont[3].match(/<font\b[^>]*?(?:\/>|>[\s\S]*?<\/font>)/g) || []
+  const xfDasar = xfs[dasar]
+  const fontId = Number((xfDasar && xfDasar.match(/fontId="(\d+)"/) || [])[1])
+  if (!xfDasar || !Number.isFinite(fontId) || !fonts[fontId]) return { xml: stylesXml, gaya: dasar }
+  const fontBaru = fonts[fontId].replace(/<sz val="[^"]*"/, '<sz val="20"')
+  const xfBaru = xfDasar.replace(/fontId="\d+"/, `fontId="${fonts.length}"`)
+  const xml = stylesXml
+    .replace(blokFont[0], `<fonts count="${fonts.length + 1}"${blokFont[2]}>${blokFont[3]}${fontBaru}</fonts>`)
+    .replace(blokXf[0], `<cellXfs count="${xfs.length + 1}">${blokXf[2]}${xfBaru}</cellXfs>`)
+  return { xml, gaya: xfs.length }
+}
 
 function sisipkanPemisahHalaman(xml) {
   const brk = []
@@ -64,7 +84,7 @@ function sisipkanPemisahHalaman(xml) {
   return bersih.replace(/(<pageSetup[^>]*\/>)(<headerFooter[\s\S]*?<\/headerFooter>)?/, (m) => m + blok)
 }
 
-function buatLot(xml, daftar) {
+function buatLot(xml, daftar, gayaLot20) {
   const barisSeragam = xml.replace(/<row r="(\d+)"([^>]*?)(\/?>)/g, (utuh, noStr, atribut, tutup) => {
     const r = Number(noStr)
     if (r > LOT_BARIS_MAKS) return utuh
@@ -83,7 +103,7 @@ function buatLot(xml, daftar) {
       const formula = (isi.match(/<f[\s\S]*?(?:<\/f>|\/>)/) || [''])[0]
       // Satu kata sampai 6 karakter, ERTE n, dan nama dua baris yang tiap katanya maksimal 4 karakter memakai font 20.
       const besar = /^[^\s]{1,6}$/.test(asli) || /^ERTE \d$/.test(asli) || /^\S{1,4}( \S{1,4})+$/.test(asli)
-      const atr = besar ? atribut.replace(/\ss="\d+"/, ` s="${GAYA_LOT_20}"`) : atribut
+      const atr = besar ? atribut.replace(/\ss="\d+"/, ` s="${gayaLot20}"`) : atribut
       return `<c r="${kol}${r}"${atr}>${formula}<v>${esc(nama)}</v></c>`
     },
   )
@@ -156,8 +176,11 @@ function potongKeIndex3(xml) {
     if (!blok) return ''
     return cf.replace(/sqref="[^"]*"/, `sqref="${k1}3:${hurufKol(awal + blok.isi)}${baris}"`)
   })
-  // sheet baru tidak punya berkas pengaturan printer sendiri
-  return out.replace(/(<pageSetup\b[^>]*?)\sr:id="[^"]*"/, '$1')
+  // sheet baru tidak punya berkas pengaturan printer sendiri,
+  // dan punya penanda unik sendiri (bukan kembar dengan INDEX2)
+  return out
+    .replace(/(<pageSetup\b[^>]*?)\sr:id="[^"]*"/, '$1')
+    .replace(/xr:uid="\{[^}]*\}"/, 'xr:uid="{7C1E4B52-9A3D-4E68-B0F1-2D5A8C3E9F10}"')
 }
 
 function tambahSheetIndex3(wb, rels, tipe) {
@@ -340,13 +363,15 @@ export async function buatXlsx(templateBytes, daftarMentah) {
   const [s1, s2, s3, s4, s5] = await Promise.all(
     ['sheet1', 'sheet2', 'sheet3', 'sheet4', 'sheet5'].map((n) => baca(`xl/worksheets/${n}.xml`)),
   )
-  const lot = buatLot(s1, daftar)
+  const gayaBaru = tambahGayaLot20(await baca('xl/styles.xml'), s1)
+  const lot = buatLot(s1, daftar, gayaBaru.gaya)
   const sumber = buatSumber(s2, daftar)
   const index1 = buatIndex(s3, daftar)
   const index2 = buatIndex(s4, daftar)
   const index3 = buatIndex(s4, daftar, true)
   const lembaran = buatLembaran(s5, daftar)
 
+  zip.file('xl/styles.xml', gayaBaru.xml)
   zip.file('xl/worksheets/sheet1.xml', lot)
   zip.file('xl/worksheets/sheet2.xml', sumber)
   zip.file('xl/worksheets/sheet3.xml', index1)
@@ -366,6 +391,16 @@ export async function buatXlsx(templateBytes, daftarMentah) {
 
   // calcChain lama tidak cocok lagi; Excel membuatnya ulang sendiri.
   if (zip.file('xl/calcChain.xml')) zip.remove('xl/calcChain.xml')
+  // daftar nama sheet di docProps/app.xml ikut ditambah INDEX3 F4 (supaya sesuai isi workbook)
+  if (zip.file('docProps/app.xml')) {
+    zip.file(
+      'docProps/app.xml',
+      (await baca('docProps/app.xml'))
+        .replace(/(<vt:lpstr>Worksheets<\/vt:lpstr><\/vt:variant><vt:variant><vt:i4>)(\d+)(<\/vt:i4>)/, (m, a, n, z) => `${a}${Number(n) + 1}${z}`)
+        .replace(/(<TitlesOfParts><vt:vector size=")(\d+)(")/, (m, a, n, z) => `${a}${Number(n) + 1}${z}`)
+        .replace('<vt:lpstr>INDEX2 F4</vt:lpstr>', `<vt:lpstr>INDEX2 F4</vt:lpstr><vt:lpstr>${NAMA_SHEET_INDEX3}</vt:lpstr>`),
+    )
+  }
   zip.file(
     '[Content_Types].xml',
     tambah.tipe.replace(/<Override[^>]*calcChain[^>]*\/>/, ''),
