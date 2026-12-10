@@ -281,7 +281,7 @@ async function bacaGambar(zip, jalurSheet) {
 
 // ---------- gambar halaman ----------
 const WINANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
-const GANTI = { '\u2212': '-', '\u2010': '-', '\u2011': '-', '\u00a0': ' ', '\u2009': ' ' }
+const GANTI = { '−': '-', '‐': '-', '‑': '-', ' ': ' ', ' ': ' ' }
 const bersihkan = (s) => [...String(s)].map((ch) => GANTI[ch] || (ch.charCodeAt(0) <= 255 || WINANSI_EXTRA.has(ch) ? ch : '?')).join('')
 
 const TEBAL_GARIS = { hair: 0.25, thin: 0.5, dotted: 0.5, dashed: 0.5, medium: 1, double: 1.5, thick: 1.75 }
@@ -399,12 +399,18 @@ async function gambarSheet(doc, zip, info, opsi) {
       // bergeser ke kanan, halaman genap (belakang) ke kiri, masing-masing setengah lebar jilid.
       const geserJilid = opsi.jilidKiriPt ? (doc.getPageCount() % 2 === 1 ? 1 : -1) * (opsi.jilidKiriPt / 2) : 0
       const lebarIsi = (mulaiKol.get(c2 + 1) - mulaiKol.get(c1)) * skala
-      const tinggiIsi = (mulaiBar.get(r2 + 1) - mulaiBar.get(r1)) * skala
+      // sheet INDEX: halaman lanjutan (baris data bukan dari awal) diberi ulang baris judul kolom (baris 1-2) di atasnya
+      const pakaiJudul = Boolean(opsi.ulangJudul) && r1 > opsi.ulangJudul
+      const tinggiJudul = pakaiJudul ? mulaiBar.get(opsi.ulangJudul + 1) - mulaiBar.get(1) : 0
+      const tinggiIsi = (mulaiBar.get(r2 + 1) - mulaiBar.get(r1) + tinggiJudul) * skala
       // opsi.tengahHalaman (tombol "sementara"): isi tiap halaman ditaruh persis di tengah kertas (kiri, kanan, atas, bawah), tanpa geser jilid.
       const x0 = opsi.tengahHalaman ? (pw - lebarIsi) / 2 : S.mg.l + (S.tengahH || opsi.satuHalaman ? (dataLebar - lebarIsi) / 2 : 0) + geserJilid
       const y0 = opsi.tengahHalaman ? (ph - tinggiIsi) / 2 : S.mg.t + (S.tengahV || opsi.satuHalaman ? (dataTinggi - tinggiIsi) / 2 : 0)
       const kx = (c) => x0 + (mulaiKol.get(c) - mulaiKol.get(c1)) * skala
-      const ky = (r) => y0 + (mulaiBar.get(r) - mulaiBar.get(r1)) * skala
+      const ky = (r) =>
+        pakaiJudul && r < r1
+          ? y0 + (mulaiBar.get(Math.min(r, opsi.ulangJudul + 1)) - mulaiBar.get(1)) * skala
+          : y0 + (tinggiJudul + mulaiBar.get(r) - mulaiBar.get(r1)) * skala
       const Y = (v) => ph - v // balik sumbu
       const kotak = (r, c, g) => {
         const rr = g ? g.r2 : r
@@ -415,7 +421,8 @@ async function gambarSheet(doc, zip, info, opsi) {
       }
       const sel = []
       for (const s of S.sel.values()) {
-        if (s.r < r1 || s.r > r2 || s.c < c1 || s.c > c2) continue
+        if (s.c < c1 || s.c > c2) continue
+        if ((s.r < r1 && !(pakaiJudul && s.r <= opsi.ulangJudul)) || s.r > r2) continue
         sel.push(s)
       }
 
@@ -621,6 +628,8 @@ export async function buatPdfSheet(templateBytes, daftar, indeks, pilihan = {}) 
     // Laporan Kas: seluruh isi dipaskan memenuhi 1 lembar kertas A4
     satuHalaman: /^LAPORAN KAS/.test(jenis),
     indexSheet: /^INDEX/.test(jenis), // sheet INDEX/INDEX2/INDEX3 (latar angka judul kolom)
+    // INDEX: judul kolom (baris 1-2: nomor kolom dan garis diagonal) diulang di atas setiap halaman, hanya di PDF
+    ulangJudul: /^INDEX/.test(jenis) ? 2 : 0,
   }
   if (pilihan.tengahHalaman) {
     opsi.tengahHalaman = true
