@@ -10,7 +10,7 @@ const INCI = 72
 const JILID_MM = 8 // lebar ruang jilid tambahan untuk sheet INDEX (jilid di kiri)
 // Warna PDF sheet INDEX/INDEX2/INDEX3 (hex RGB): tulisan, garis tabel (termasuk garis diagonal judul), zebra, latar kolom nomor, latar angka judul kolom.
 // Hanya warna; ukuran, posisi, margin, dan mirror jilid tidak terpengaruh.
-const WARNA_INDEX = { font: '1F3A5F', garis: '000000', zebra: 'F1F8F1', nomor: 'FFF59D', judul: 'C4EEF7', garisOpacity: 0.3 }
+const WARNA_INDEX = { font: '1F3A5F', garis: '000000', zebra: 'F1F8F1', nomor: 'FFF59D', judul: '80DEEA', garisOpacity: 0.3 }
 const rgbHex = (h) => rgb(...[0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255))
 
 // ---------- bantu XML ----------
@@ -285,7 +285,7 @@ async function bacaGambar(zip, jalurSheet) {
 
 // ---------- gambar halaman ----------
 const WINANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
-const GANTI = { '\u2212': '-', '\u2010': '-', '\u2011': '-', '\u00a0': ' ', '\u2009': ' ' }
+const GANTI = { '−': '-', '‐': '-', '‑': '-', ' ': ' ', ' ': ' ' }
 const bersihkan = (s) => [...String(s)].map((ch) => GANTI[ch] || (ch.charCodeAt(0) <= 255 || WINANSI_EXTRA.has(ch) ? ch : '?')).join('')
 
 const TEBAL_GARIS = { hair: 0.25, thin: 0.5, dotted: 0.5, dashed: 0.5, medium: 1, double: 1.5, thick: 1.75 }
