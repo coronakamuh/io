@@ -336,7 +336,9 @@ function rapikanWorkbook(xml) {
   const barisCetak = LOT_BARIS_MAKS
   const area = `<definedName name="_xlnm.Print_Area" localSheetId="0">'LOT A4'!$A$1:$F$${barisCetak}</definedName>`
   out = out.replace(/<definedNames>[\s\S]*?<\/definedNames>/, '')
-  out = out.replace(/<\/sheets>/, `</sheets><definedNames>${area}</definedNames>`)
+  // Urutan elemen workbook.xml wajib: sheets, externalReferences, definedNames, calcPr. Salah urutan = Excel menyebut file corrupt.
+  if (/<calcPr\b/.test(out)) out = out.replace(/<calcPr\b/, `<definedNames>${area}</definedNames><calcPr`)
+  else out = out.replace(/<\/sheets>/, `</sheets><definedNames>${area}</definedNames>`)
   return out
 }
 
@@ -409,6 +411,9 @@ export async function buatXlsx(templateBytes, daftarMentah) {
     'xl/_rels/workbook.xml.rels',
     tambah.rels.replace(/<Relationship[^>]*calcChain[^>]*\/>/, ''),
   )
+
+  // entri folder kosong (mis. 'xl/') tidak diperlukan dan tidak ada di file Excel asli
+  for (const n of Object.keys(zip.files)) if (zip.files[n].dir) delete zip.files[n]
 
   return zip
 }
