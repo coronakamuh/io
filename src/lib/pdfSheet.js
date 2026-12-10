@@ -556,9 +556,9 @@ async function gambarSheet(doc, zip, info, opsi) {
 }
 
 // Warna PDF sheet INDEX, INDEX2, INDEX3 (sama untuk ketiganya, hanya di PDF; Excel tidak berubah):
-// zebra hijau #6CF492, kolom nomor biru muda dengan angka abu-abu gelap, judul kolom biru tua.
+// zebra abu-abu #EDEDED, kolom nomor biru muda dengan angka abu-abu gelap, judul kolom biru tua.
 const WARNA_INDEX = {
-  zebra: rgb(0x6c / 255, 0xf4 / 255, 0x92 / 255), // #6CF492
+  zebra: rgb(0xed / 255, 0xed / 255, 0xed / 255), // #EDEDED
   kolomNomor: rgb(0xd6 / 255, 0xe4 / 255, 0xf5 / 255), // #D6E4F5
   angkaNomor: rgb(0x59 / 255, 0x59 / 255, 0x59 / 255), // #595959
   judul: rgb(0x1f / 255, 0x38 / 255, 0x64 / 255), // #1F3864
