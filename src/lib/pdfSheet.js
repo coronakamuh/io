@@ -8,6 +8,10 @@ const MDW = 7.6 // piksel per karakter (metrik cetak Excel); lebar kolom dalam p
 const KERTAS = { 1: [612, 792], 5: [612, 1008], 9: [595.28, 841.89] } // Letter, Legal, A4
 const INCI = 72
 const JILID_MM = 8 // lebar ruang jilid tambahan untuk sheet INDEX (jilid di kiri)
+// Warna PDF sheet INDEX/INDEX2/INDEX3 (hex RGB): tulisan, garis tabel (termasuk garis diagonal judul), zebra, latar kolom nomor.
+// Hanya warna; ukuran, posisi, margin, dan mirror jilid tidak terpengaruh.
+const WARNA_INDEX = { font: '1F3A5F', garis: '8FCB9B', zebra: 'E3F1E3', nomor: 'FFF59D' }
+const rgbHex = (h) => rgb(...[0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255))
 
 // ---------- bantu XML ----------
 const lepas = (s) =>
@@ -281,7 +285,7 @@ async function bacaGambar(zip, jalurSheet) {
 
 // ---------- gambar halaman ----------
 const WINANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
-const GANTI = { '−': '-', '‐': '-', '‑': '-', ' ': ' ', ' ': ' ' }
+const GANTI = { '\u2212': '-', '\u2010': '-', '\u2011': '-', '\u00a0': ' ', '\u2009': ' ' }
 const bersihkan = (s) => [...String(s)].map((ch) => GANTI[ch] || (ch.charCodeAt(0) <= 255 || WINANSI_EXTRA.has(ch) ? ch : '?')).join('')
 
 const TEBAL_GARIS = { hair: 0.25, thin: 0.5, dotted: 0.5, dashed: 0.5, medium: 1, double: 1.5, thick: 1.75 }
@@ -424,7 +428,7 @@ async function gambarSheet(doc, zip, info, opsi) {
         const g = gabungDi.get(`${s.r},${s.c}`)
         if (tertutup.has(`${s.r},${s.c}`)) continue
         const k = kotak(s.r, s.c, g)
-        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: s.s.fill })
+        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: opsi.warnaIndex?.nomor || s.s.fill })
       }
       // 1b. pemformatan bersyarat (baris genap berwarna)
       for (const f of S.cf) {
@@ -433,7 +437,7 @@ async function gambarSheet(doc, zip, info, opsi) {
           const ca = Math.max(f.c1, c1)
           const cb = Math.min(f.c2, c2)
           if (ca > cb) continue
-          hal.drawRectangle({ x: kx(ca), y: Y(ky(r + 1)), width: kx(cb + 1) - kx(ca), height: ky(r + 1) - ky(r), color: f.fill })
+          hal.drawRectangle({ x: kx(ca), y: Y(ky(r + 1)), width: kx(cb + 1) - kx(ca), height: ky(r + 1) - ky(r), color: opsi.warnaIndex?.zebra || f.fill })
         }
       }
       // 2. garis tepi
@@ -453,11 +457,11 @@ async function gambarSheet(doc, zip, info, opsi) {
                 start: { x: x1 + dx * o, y: Y(y1 + dy * o) },
                 end: { x: x2 + dx * o, y: Y(y2 + dy * o) },
                 thickness: 0.6,
-                color: sisi.warna,
+                color: opsi.warnaIndex?.garis || sisi.warna,
               })
             }
           } else {
-            hal.drawLine({ start: { x: x1, y: Y(y1) }, end: { x: x2, y: Y(y2) }, thickness: tebal, color: sisi.warna })
+            hal.drawLine({ start: { x: x1, y: Y(y1) }, end: { x: x2, y: Y(y2) }, thickness: tebal, color: opsi.warnaIndex?.garis || sisi.warna })
           }
         }
         garis(b.l, k.x, k.y, k.x, k.y + k.h)
@@ -539,7 +543,7 @@ async function gambarSheet(doc, zip, info, opsi) {
         if (s.s.v === 'top') yAtas = k.y + 1
         else if (s.s.v === 'center') yAtas = k.y + (k.h - total) / 2
         else yAtas = k.y + k.h - total - 1
-        const warnaTeks = merah ? rgb(0.85, 0, 0) : f.warna
+        const warnaTeks = merah ? rgb(0.85, 0, 0) : opsi.warnaIndex?.font || f.warna
         baris.forEach((tx, i) => {
           const lw = font.widthOfTextAtSize(tx, ukuran)
           const h = s.s.h || (typeof s.nilai === 'number' ? 'right' : 'left')
@@ -597,6 +601,10 @@ export async function buatPdfSheet(templateBytes, daftar, indeks) {
     jilidKiriPt: /^INDEX/.test(jenis) ? (JILID_MM * 72) / 25.4 : 0,
     // Laporan Kas: seluruh isi dipaskan memenuhi 1 lembar kertas A4
     satuHalaman: /^LAPORAN KAS/.test(jenis),
+    // INDEX: warna tulisan, garis, dan zebra (lihat WARNA_INDEX)
+    warnaIndex: /^INDEX/.test(jenis)
+      ? { font: rgbHex(WARNA_INDEX.font), garis: rgbHex(WARNA_INDEX.garis), zebra: rgbHex(WARNA_INDEX.zebra), nomor: rgbHex(WARNA_INDEX.nomor) }
+      : null,
   }
   const doc = await PDFDocument.create()
   doc.setTitle(dipilih.nama)
