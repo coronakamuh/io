@@ -8,10 +8,6 @@ const MDW = 7.6 // piksel per karakter (metrik cetak Excel); lebar kolom dalam p
 const KERTAS = { 1: [612, 792], 5: [612, 1008], 9: [595.28, 841.89] } // Letter, Legal, A4
 const INCI = 72
 const JILID_MM = 8 // lebar ruang jilid tambahan untuk sheet INDEX (jilid di kiri)
-// Warna PDF sheet INDEX/INDEX2/INDEX3 (hex RGB): tulisan, garis tabel (termasuk garis diagonal judul), zebra, latar kolom nomor, latar angka judul kolom.
-// Hanya warna; ukuran, posisi, margin, dan mirror jilid tidak terpengaruh.
-const WARNA_INDEX = { font: '1F3A5F', garis: '000000', zebra: 'F1F8F1', nomor: 'FFF59D', judul: 'C4EEF7', garisOpacity: 0.3 }
-const rgbHex = (h) => rgb(...[0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255))
 
 // ---------- bantu XML ----------
 const lepas = (s) =>
@@ -285,7 +281,7 @@ async function bacaGambar(zip, jalurSheet) {
 
 // ---------- gambar halaman ----------
 const WINANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
-const GANTI = { '\u2212': '-', '\u2010': '-', '\u2011': '-', '\u00a0': ' ', '\u2009': ' ' }
+const GANTI = { '−': '-', '‐': '-', '‑': '-', ' ': ' ', ' ': ' ' }
 const bersihkan = (s) => [...String(s)].map((ch) => GANTI[ch] || (ch.charCodeAt(0) <= 255 || WINANSI_EXTRA.has(ch) ? ch : '?')).join('')
 
 const TEBAL_GARIS = { hair: 0.25, thin: 0.5, dotted: 0.5, dashed: 0.5, medium: 1, double: 1.5, thick: 1.75 }
@@ -424,14 +420,11 @@ async function gambarSheet(doc, zip, info, opsi) {
 
       // 1. isian sel
       for (const s of sel) {
-        // sheet INDEX: sel angka judul kolom (baris 2, yang berisi angka 1, 2, 3, ...) diberi latar sendiri
-        const judulAngka = opsi.warnaIndex && s.r === 2 && s.nilai !== ''
-        if (!s.s.fill && !judulAngka) continue
+        if (!s.s.fill) continue
         const g = gabungDi.get(`${s.r},${s.c}`)
         if (tertutup.has(`${s.r},${s.c}`)) continue
         const k = kotak(s.r, s.c, g)
-        const warnaIsian = judulAngka ? opsi.warnaIndex.judul : opsi.warnaIndex?.nomor || s.s.fill
-        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: warnaIsian })
+        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: s.s.fill })
       }
       // 1b. pemformatan bersyarat (baris genap berwarna)
       for (const f of S.cf) {
@@ -440,11 +433,10 @@ async function gambarSheet(doc, zip, info, opsi) {
           const ca = Math.max(f.c1, c1)
           const cb = Math.min(f.c2, c2)
           if (ca > cb) continue
-          hal.drawRectangle({ x: kx(ca), y: Y(ky(r + 1)), width: kx(cb + 1) - kx(ca), height: ky(r + 1) - ky(r), color: opsi.warnaIndex?.zebra || f.fill })
+          hal.drawRectangle({ x: kx(ca), y: Y(ky(r + 1)), width: kx(cb + 1) - kx(ca), height: ky(r + 1) - ky(r), color: f.fill })
         }
       }
       // 2. garis tepi
-      const tergaris = new Map() // sheet INDEX: tepi bersama dua sel digambar sekali (garis transparan tidak jadi dobel)
       for (const s of sel) {
         const b = s.s.border
         if (!b || tertutup.has(`${s.r},${s.c}`)) continue
@@ -453,11 +445,6 @@ async function gambarSheet(doc, zip, info, opsi) {
         const garis = (sisi, x1, y1, x2, y2) => {
           if (!sisi) return
           const tebal = (TEBAL_GARIS[sisi.gaya] ?? 0.5) * Math.max(skala, 0.7)
-          if (opsi.warnaIndex) {
-            const kunci = [x1, y1, x2, y2].map((v) => Math.round(v * 100)).join(',')
-            if ((tergaris.get(kunci) ?? 0) >= tebal) return
-            tergaris.set(kunci, tebal)
-          }
           if (sisi.gaya === 'double') {
             const dx = x1 === x2 ? 1 : 0
             const dy = y1 === y2 ? 1 : 0
@@ -466,12 +453,11 @@ async function gambarSheet(doc, zip, info, opsi) {
                 start: { x: x1 + dx * o, y: Y(y1 + dy * o) },
                 end: { x: x2 + dx * o, y: Y(y2 + dy * o) },
                 thickness: 0.6,
-                color: opsi.warnaIndex?.garis || sisi.warna,
-                opacity: opsi.warnaIndex?.garisOpacity,
+                color: sisi.warna,
               })
             }
           } else {
-            hal.drawLine({ start: { x: x1, y: Y(y1) }, end: { x: x2, y: Y(y2) }, thickness: tebal, color: opsi.warnaIndex?.garis || sisi.warna, opacity: opsi.warnaIndex?.garisOpacity })
+            hal.drawLine({ start: { x: x1, y: Y(y1) }, end: { x: x2, y: Y(y2) }, thickness: tebal, color: sisi.warna })
           }
         }
         garis(b.l, k.x, k.y, k.x, k.y + k.h)
@@ -553,7 +539,7 @@ async function gambarSheet(doc, zip, info, opsi) {
         if (s.s.v === 'top') yAtas = k.y + 1
         else if (s.s.v === 'center') yAtas = k.y + (k.h - total) / 2
         else yAtas = k.y + k.h - total - 1
-        const warnaTeks = merah ? rgb(0.85, 0, 0) : opsi.warnaIndex?.font || f.warna
+        const warnaTeks = merah ? rgb(0.85, 0, 0) : f.warna
         baris.forEach((tx, i) => {
           const lw = font.widthOfTextAtSize(tx, ukuran)
           const h = s.s.h || (typeof s.nilai === 'number' ? 'right' : 'left')
@@ -567,6 +553,24 @@ async function gambarSheet(doc, zip, info, opsi) {
       }
     }
   }
+}
+
+// Warna PDF sheet INDEX, INDEX2, INDEX3 (sama untuk ketiganya, hanya di PDF; Excel tidak berubah):
+// zebra biru sangat muda, kolom nomor biru muda dengan angka abu-abu gelap, judul kolom biru tua.
+const WARNA_INDEX = {
+  zebra: rgb(0xea / 255, 0xf1 / 255, 0xfb / 255), // #EAF1FB
+  kolomNomor: rgb(0xd6 / 255, 0xe4 / 255, 0xf5 / 255), // #D6E4F5
+  angkaNomor: rgb(0x59 / 255, 0x59 / 255, 0x59 / 255), // #595959
+  judul: rgb(0x1f / 255, 0x38 / 255, 0x64 / 255), // #1F3864
+}
+
+function terapkanWarnaIndex(gaya) {
+  gaya.dxfs = gaya.dxfs.map(() => WARNA_INDEX.zebra)
+  gaya.xfs = gaya.xfs.map((x) => {
+    if (x.fill) return { ...x, fill: WARNA_INDEX.kolomNomor, font: { ...x.font, warna: WARNA_INDEX.angkaNomor } }
+    if (x.font && (x.font.i || x.font.sz <= 9)) return { ...x, font: { ...x.font, warna: WARNA_INDEX.judul } }
+    return x
+  })
 }
 
 // ---------- titik masuk ----------
@@ -588,6 +592,7 @@ export async function buatPdfSheet(templateBytes, daftar, indeks) {
   const tema = bacaTema(zip.file('xl/theme/theme1.xml') ? await baca('xl/theme/theme1.xml') : '')
   const stylesXml = await baca('xl/styles.xml')
   const gaya = bacaGaya(stylesXml, tema)
+  if (/^INDEX/.test(dipilih.nama.toUpperCase())) terapkanWarnaIndex(gaya)
   const sst = zip.file('xl/sharedStrings.xml')
     ? [...(await baca('xl/sharedStrings.xml')).matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => teksT(m[1]))
     : []
@@ -611,10 +616,6 @@ export async function buatPdfSheet(templateBytes, daftar, indeks) {
     jilidKiriPt: /^INDEX/.test(jenis) ? (JILID_MM * 72) / 25.4 : 0,
     // Laporan Kas: seluruh isi dipaskan memenuhi 1 lembar kertas A4
     satuHalaman: /^LAPORAN KAS/.test(jenis),
-    // INDEX: warna tulisan, garis, zebra, nomor, dan angka judul (lihat WARNA_INDEX)
-    warnaIndex: /^INDEX/.test(jenis)
-      ? { font: rgbHex(WARNA_INDEX.font), garis: rgbHex(WARNA_INDEX.garis), zebra: rgbHex(WARNA_INDEX.zebra), nomor: rgbHex(WARNA_INDEX.nomor), judul: rgbHex(WARNA_INDEX.judul), garisOpacity: WARNA_INDEX.garisOpacity }
-      : null,
   }
   const doc = await PDFDocument.create()
   doc.setTitle(dipilih.nama)
