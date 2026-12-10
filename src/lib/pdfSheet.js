@@ -281,7 +281,7 @@ async function bacaGambar(zip, jalurSheet) {
 
 // ---------- gambar halaman ----------
 const WINANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
-const GANTI = { '−': '-', '‐': '-', '‑': '-', ' ': ' ', ' ': ' ' }
+const GANTI = { '\u2212': '-', '\u2010': '-', '\u2011': '-', '\u00a0': ' ', '\u2009': ' ' }
 const bersihkan = (s) => [...String(s)].map((ch) => GANTI[ch] || (ch.charCodeAt(0) <= 255 || WINANSI_EXTRA.has(ch) ? ch : '?')).join('')
 
 const TEBAL_GARIS = { hair: 0.25, thin: 0.5, dotted: 0.5, dashed: 0.5, medium: 1, double: 1.5, thick: 1.75 }
@@ -420,11 +420,13 @@ async function gambarSheet(doc, zip, info, opsi) {
 
       // 1. isian sel
       for (const s of sel) {
-        if (!s.s.fill) continue
+        // sheet INDEX: sel angka judul kolom (baris 2, yang berisi angka 1, 2, 3, ...) diberi latar sendiri
+        const judulAngka = opsi.indexSheet && s.r === 2 && s.nilai !== ''
+        if (!s.s.fill && !judulAngka) continue
         const g = gabungDi.get(`${s.r},${s.c}`)
         if (tertutup.has(`${s.r},${s.c}`)) continue
         const k = kotak(s.r, s.c, g)
-        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: s.s.fill })
+        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: judulAngka ? WARNA_INDEX.latarJudulAngka : s.s.fill })
       }
       // 1b. pemformatan bersyarat (baris genap berwarna)
       for (const f of S.cf) {
@@ -562,12 +564,13 @@ const WARNA_INDEX = {
   kolomNomor: rgb(0xd6 / 255, 0xe4 / 255, 0xf5 / 255), // #D6E4F5
   angkaNomor: rgb(0x59 / 255, 0x59 / 255, 0x59 / 255), // #595959
   judul: rgb(0x1f / 255, 0x38 / 255, 0x64 / 255), // #1F3864
+  latarJudulAngka: rgb(0x6e / 255, 0xc3 / 255, 0xd3 / 255), // #6EC3D3 (latar sel angka judul kolom 1, 2, 3, ...)
 }
 
 function terapkanWarnaIndex(gaya) {
   gaya.dxfs = gaya.dxfs.map(() => WARNA_INDEX.zebra)
   gaya.xfs = gaya.xfs.map((x) => {
-    if (x.fill) return { ...x, fill: WARNA_INDEX.kolomNomor, font: { ...x.font, warna: WARNA_INDEX.angkaNomor } }
+    if (x.fill) return { ...x, fill: WARNA_INDEX.kolomNomor, font: { ...x.font, warna: WARNA_INDEX.angkaNomor, b: true } }
     if (x.font && (x.font.i || x.font.sz <= 9)) return { ...x, font: { ...x.font, warna: WARNA_INDEX.judul } }
     return x
   })
@@ -616,6 +619,7 @@ export async function buatPdfSheet(templateBytes, daftar, indeks) {
     jilidKiriPt: /^INDEX/.test(jenis) ? (JILID_MM * 72) / 25.4 : 0,
     // Laporan Kas: seluruh isi dipaskan memenuhi 1 lembar kertas A4
     satuHalaman: /^LAPORAN KAS/.test(jenis),
+    indexSheet: /^INDEX/.test(jenis), // sheet INDEX/INDEX2/INDEX3 (latar angka judul kolom)
   }
   const doc = await PDFDocument.create()
   doc.setTitle(dipilih.nama)
