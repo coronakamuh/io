@@ -434,7 +434,7 @@ async function gambarSheet(doc, zip, info, opsi) {
         const g = gabungDi.get(`${s.r},${s.c}`)
         if (tertutup.has(`${s.r},${s.c}`)) continue
         const k = kotak(s.r, s.c, g)
-        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: judulAngka ? WARNA_INDEX.latarJudulAngka : s.s.fill })
+        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: judulAngka ? (pakaiJudul ? WARNA_INDEX.latarJudulAngka : WARNA_INDEX.latarJudulAngkaAwal) : s.s.fill })
       }
       // 1b. pemformatan bersyarat (baris genap berwarna)
       for (const f of S.cf) {
@@ -572,7 +572,8 @@ const WARNA_INDEX = {
   kolomNomor: rgb(0xd6 / 255, 0xe4 / 255, 0xf5 / 255), // #D6E4F5
   angkaNomor: rgb(0, 0, 0), // #000000
   judul: rgb(0x1f / 255, 0x38 / 255, 0x64 / 255), // #1F3864
-  latarJudulAngka: rgb(0x6e / 255, 0xc3 / 255, 0xd3 / 255), // #6EC3D3 (latar sel angka judul kolom 1, 2, 3, ...)
+  latarJudulAngka: rgb(0x6e / 255, 0xc3 / 255, 0xd3 / 255), // #6EC3D3 (latar sel angka judul kolom 1, 2, 3, ... di halaman lanjutan)
+  latarJudulAngkaAwal: rgb(0xf8 / 255, 0xbb / 255, 0xd0 / 255), // #F8BBD0 (merah muda: latar angka judul di halaman pertama tiap blok)
 }
 
 function terapkanWarnaIndex(gaya) {
