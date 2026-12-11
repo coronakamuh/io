@@ -21,8 +21,8 @@ export async function buatPdfKas(baris) {
   const lebarTabel = A4[0] - MARGIN * 2
   const kolom = [
     { judul: 'No.', lebar: 44, rata: 'tengah' },
-    { judul: 'Tanggal', lebar: 150, rata: 'kanan' },
     { judul: 'Penerima', lebar: lebarTabel - 44 - 150 - 110, rata: 'kiri' },
+    { judul: 'Tanggal', lebar: 150, rata: 'kanan' },
     { judul: 'Nominal (Rp)', lebar: 110, rata: 'kanan' },
   ]
 
@@ -65,7 +65,7 @@ export async function buatPdfKas(baris) {
       y -= TINGGI_BARIS
     }
     total += Number(b.nominal) || 0
-    barisTabel(hal, y, [String(i + 1), formatTanggal(b.tanggal), b.penerima, formatRupiah(b.nominal)], {
+    barisTabel(hal, y, [String(i + 1), b.penerima, formatTanggal(b.tanggal), formatRupiah(b.nominal)], {
       latar: i % 2 === 1 ? ZEBRA : null,
     })
     y -= TINGGI_BARIS
@@ -75,7 +75,7 @@ export async function buatPdfKas(baris) {
     hal = doc.addPage(A4)
     y = A4[1] - MARGIN - TINGGI_BARIS
   }
-  barisTabel(hal, y, ['', '', 'Total kas', formatRupiah(total)], { f: tebal, latar: rgb(0xd6 / 255, 0xe4 / 255, 0xf5 / 255) })
+  barisTabel(hal, y, ['', 'Total kas', '', formatRupiah(total)], { f: tebal, latar: rgb(0xd6 / 255, 0xe4 / 255, 0xf5 / 255) })
 
   return doc.save()
 }
