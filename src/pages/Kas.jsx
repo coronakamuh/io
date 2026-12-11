@@ -1,0 +1,284 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Plus, Loader2, FileText, Check, X, Trash2 } from 'lucide-react'
+import { ambilNama } from '../lib/namaApi.js'
+import {
+  ambilKas, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN,
+} from '../lib/kasApi.js'
+import { unduhPdfKas } from '../lib/pdfKas.js'
+
+const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-sm'
+const isian =
+  'w-full rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 py-2.5 text-sm text-[var(--text)] outline-none focus:border-[var(--navy)]'
+
+export default function Kas({ aktif }) {
+  const [baris, setBaris] = useState([])
+  const [nama, setNama] = useState([])
+  const [memuat, setMemuat] = useState(true)
+  const [gagal, setGagal] = useState('')
+  const [editor, setEditor] = useState(null) // { id|null, tanggal, penerima, nominal }
+  const [yakinHapus, setYakinHapus] = useState(false)
+  const [menyimpan, setMenyimpan] = useState(false)
+  const [mengunduh, setMengunduh] = useState(false)
+
+  const muat = useCallback(async () => {
+    setGagal('')
+    try {
+      const [k, n] = await Promise.all([ambilKas(), ambilNama()])
+      setBaris(k)
+      setNama(n.map((d) => d.nama))
+    } catch (e) {
+      setGagal(pesanKas(e))
+    } finally {
+      setMemuat(false)
+    }
+  }, [])
+
+  // Muat saat pertama dibuka, dan muat ulang daftar nama tiap kali tab Kas dibuka kembali.
+  useEffect(() => {
+    if (aktif) muat()
+  }, [aktif, muat])
+
+  const total = useMemo(() => baris.reduce((s, b) => s + (Number(b.nominal) || 0), 0), [baris])
+
+  const bukaBaru = () => {
+    const akhir = baris.length ? baris[baris.length - 1].tanggal : null
+    setYakinHapus(false)
+    setEditor({ id: null, tanggal: akhir ? tambahHari(akhir, 7) : hariIni(), penerima: '', nominal: String(NOMINAL_BAWAAN) })
+  }
+
+  const bukaUbah = (b) => {
+    setYakinHapus(false)
+    setEditor({ id: b.id, tanggal: b.tanggal, penerima: b.penerima, nominal: String(b.nominal) })
+  }
+
+  // Pilihan penerima: semua nama di SUMBER; kalau nama baris ini sudah tidak ada, tetap ditampilkan.
+  const pilihan = useMemo(() => {
+    if (!editor) return []
+    return editor.penerima && !nama.includes(editor.penerima) ? [editor.penerima, ...nama] : nama
+  }, [editor, nama])
+
+  const sudahDapat = useMemo(() => new Set(baris.filter((b) => b.id !== editor?.id).map((b) => b.penerima)), [baris, editor])
+
+  const nominalAngka = editor ? Number(String(editor.nominal).replace(/\D/g, '')) : 0
+  const bisaSimpan = editor && editor.tanggal && editor.penerima && String(editor.nominal).trim() !== '' && !menyimpan
+
+  const simpan = async () => {
+    if (!bisaSimpan) return
+    setMenyimpan(true)
+    setGagal('')
+    const isi = { tanggal: editor.tanggal, penerima: editor.penerima, nominal: nominalAngka }
+    try {
+      const hasil = editor.id ? await ubahKas(editor.id, isi) : await tambahKas(isi)
+      setBaris((lama) => {
+        const baru = editor.id ? lama.map((b) => (b.id === hasil.id ? hasil : b)) : [...lama, hasil]
+        return baru.sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.dibuat.localeCompare(b.dibuat))
+      })
+      setEditor(null)
+    } catch (e) {
+      setGagal(pesanKas(e))
+    } finally {
+      setMenyimpan(false)
+    }
+  }
+
+  const hapus = async () => {
+    setMenyimpan(true)
+    setGagal('')
+    try {
+      await hapusKas(editor.id)
+      setBaris((lama) => lama.filter((b) => b.id !== editor.id))
+      setEditor(null)
+    } catch (e) {
+      setGagal(pesanKas(e))
+    } finally {
+      setMenyimpan(false)
+      setYakinHapus(false)
+    }
+  }
+
+  const unduh = async () => {
+    setMengunduh(true)
+    try {
+      await unduhPdfKas(baris)
+    } catch (e) {
+      console.error(e)
+      setGagal('PDF Kas gagal dibuat.')
+    } finally {
+      setMengunduh(false)
+    }
+  }
+
+  const panelEditor = (
+    <div className="grid gap-3 bg-[var(--navy-soft)] p-3 sm:grid-cols-3">
+      <label className="block text-xs text-[var(--muted)]">
+        Tanggal
+        <input
+          type="date"
+          value={editor?.tanggal || ''}
+          onChange={(e) => setEditor({ ...editor, tanggal: e.target.value })}
+          className={`${isian} mt-1`}
+        />
+      </label>
+      <label className="block text-xs text-[var(--muted)]">
+        Penerima arisan (dari daftar nama)
+        <select
+          value={editor?.penerima || ''}
+          onChange={(e) => setEditor({ ...editor, penerima: e.target.value })}
+          className={`${isian} mt-1`}
+        >
+          <option value="">Pilih penerima</option>
+          {pilihan.map((n) => (
+            <option key={n} value={n}>
+              {sudahDapat.has(n) ? `${n} (sudah dapat)` : n}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block text-xs text-[var(--muted)]">
+        Nominal (Rp)
+        <input
+          type="text"
+          inputMode="numeric"
+          value={editor?.nominal ?? ''}
+          onChange={(e) => setEditor({ ...editor, nominal: e.target.value.replace(/\D/g, '') })}
+          className={`${isian} mt-1 text-right`}
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+        <button
+          type="button"
+          onClick={simpan}
+          disabled={!bisaSimpan}
+          className="flex items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 py-2.5 text-sm font-semibold text-[var(--on-navy)] disabled:opacity-50"
+        >
+          {menyimpan ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+          Simpan
+        </button>
+        <button
+          type="button"
+          onClick={() => setEditor(null)}
+          disabled={menyimpan}
+          className="flex items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-2.5 text-sm text-[var(--text)]"
+        >
+          <X size={16} /> Batal
+        </button>
+        {editor?.id &&
+          (yakinHapus ? (
+            <span className="ml-auto flex items-center gap-2 text-sm text-[var(--text)]">
+              Hapus baris ini?
+              <button type="button" onClick={hapus} disabled={menyimpan} className="rounded-xl bg-red-600 px-3 py-2 text-sm font-semibold text-white">
+                Ya, hapus
+              </button>
+              <button type="button" onClick={() => setYakinHapus(false)} className="rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-sm">
+                Tidak
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setYakinHapus(true)}
+              className="ml-auto flex items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 py-2.5 text-sm text-red-600"
+            >
+              <Trash2 size={16} /> Hapus baris
+            </button>
+          ))}
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="mx-auto max-w-5xl px-3 py-4 sm:px-6">
+      <div className="mb-3 flex items-center gap-2">
+        <div className="min-w-0 flex-1 leading-tight">
+          <h2 className="text-lg font-bold text-[var(--text)]">Kas</h2>
+          <p className="text-xs text-[var(--muted)]">{baris.length} baris · Total Rp {formatRupiah(total)}</p>
+        </div>
+        <button
+          type="button"
+          onClick={unduh}
+          disabled={mengunduh || baris.length === 0}
+          className="flex items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 py-2.5 text-sm font-semibold text-[var(--on-navy)] disabled:opacity-50"
+        >
+          {mengunduh ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
+          Unduh PDF
+        </button>
+      </div>
+
+      {gagal && <p className="mb-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{gagal}</p>}
+
+      <div className={`${kartu} overflow-hidden`}>
+        {memuat ? (
+          <div className="flex items-center justify-center gap-2 p-8 text-sm text-[var(--muted)]">
+            <Loader2 size={16} className="animate-spin" /> Memuat…
+          </div>
+        ) : (
+          <table className="w-full border-collapse text-sm text-[var(--text)]">
+            <thead>
+              <tr className="bg-[var(--navy-soft)] text-xs text-[var(--muted)]">
+                <th className="w-12 px-2 py-2.5 text-center font-semibold">No.</th>
+                <th className="px-2 py-2.5 text-left font-semibold">Tanggal</th>
+                <th className="px-2 py-2.5 text-left font-semibold">Penerima</th>
+                <th className="px-2 py-2.5 text-right font-semibold">Nominal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {baris.map((b, i) => (
+                <FragmenBaris key={b.id}>
+                  <tr
+                    onClick={() => bukaUbah(b)}
+                    className="h-11 cursor-pointer border-t border-[var(--line)] hover:bg-[var(--navy-soft)]"
+                    title="Ketuk untuk mengubah"
+                  >
+                    <td className="px-2 text-center tabular-nums text-[var(--muted)]">{i + 1}</td>
+                    <td className="px-2">{formatTanggal(b.tanggal)}</td>
+                    <td className="px-2 font-medium">{b.penerima}</td>
+                    <td className="px-2 text-right tabular-nums">{formatRupiah(b.nominal)}</td>
+                  </tr>
+                  {editor?.id === b.id && (
+                    <tr>
+                      <td colSpan={4} className="p-0">{panelEditor}</td>
+                    </tr>
+                  )}
+                </FragmenBaris>
+              ))}
+              {editor && !editor.id && (
+                <tr>
+                  <td colSpan={4} className="border-t border-[var(--line)] p-0">{panelEditor}</td>
+                </tr>
+              )}
+              <tr className="border-t border-[var(--line)]">
+                <td className="px-2 py-2 text-center">
+                  <button
+                    type="button"
+                    onClick={bukaBaru}
+                    disabled={Boolean(editor)}
+                    aria-label="Tambah baris"
+                    title="Tambah baris"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-[var(--navy)] text-[var(--navy)] hover:bg-[var(--navy-soft)] disabled:opacity-40"
+                  >
+                    <Plus size={18} />
+                  </button>
+                </td>
+                <td colSpan={3} className="px-2 text-xs text-[var(--muted)]">
+                  {baris.length === 0 ? 'Tabel masih kosong. Ketuk + untuk menambah baris.' : 'Ketuk baris untuk mengubah atau menghapus.'}
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr className="border-t border-[var(--line)] bg-[var(--navy-soft)] font-bold">
+                <td className="h-11" />
+                <td />
+                <td className="px-2">Total kas</td>
+                <td className="px-2 text-right tabular-nums">{formatRupiah(total)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function FragmenBaris({ children }) {
+  return <>{children}</>
+}
