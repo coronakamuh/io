@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, Loader2, FileText, Check, X, Trash2 } from 'lucide-react'
 import { ambilNama } from '../lib/namaApi.js'
 import {
-  ambilKas, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN,
+  ambilKas, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, rapikanKetikTanggal, teksKeIso,
 } from '../lib/kasApi.js'
 import { unduhPdfKas } from '../lib/pdfKas.js'
 
@@ -15,7 +15,7 @@ export default function Kas({ aktif }) {
   const [nama, setNama] = useState([])
   const [memuat, setMemuat] = useState(true)
   const [gagal, setGagal] = useState('')
-  const [editor, setEditor] = useState(null) // { id|null, tanggal, penerima, nominal }
+  const [editor, setEditor] = useState(null) // { id|null, tanggal (dd/mm/yyyy), penerima, nominal }
   const [yakinHapus, setYakinHapus] = useState(false)
   const [menyimpan, setMenyimpan] = useState(false)
   const [mengunduh, setMengunduh] = useState(false)
@@ -43,12 +43,12 @@ export default function Kas({ aktif }) {
   const bukaBaru = () => {
     const akhir = baris.length ? baris[baris.length - 1].tanggal : null
     setYakinHapus(false)
-    setEditor({ id: null, tanggal: akhir ? tambahHari(akhir, 7) : hariIni(), penerima: '', nominal: String(NOMINAL_BAWAAN) })
+    setEditor({ id: null, tanggal: formatTanggal(akhir ? tambahHari(akhir, 7) : hariIni()), penerima: '', nominal: String(NOMINAL_BAWAAN) })
   }
 
   const bukaUbah = (b) => {
     setYakinHapus(false)
-    setEditor({ id: b.id, tanggal: b.tanggal, penerima: b.penerima, nominal: String(b.nominal) })
+    setEditor({ id: b.id, tanggal: formatTanggal(b.tanggal), penerima: b.penerima, nominal: String(b.nominal) })
   }
 
   // Pilihan penerima: semua nama di SUMBER; kalau nama baris ini sudah tidak ada, tetap ditampilkan.
@@ -60,13 +60,14 @@ export default function Kas({ aktif }) {
   const sudahDapat = useMemo(() => new Set(baris.filter((b) => b.id !== editor?.id).map((b) => b.penerima)), [baris, editor])
 
   const nominalAngka = editor ? Number(String(editor.nominal).replace(/\D/g, '')) : 0
-  const bisaSimpan = editor && editor.tanggal && editor.penerima && String(editor.nominal).trim() !== '' && !menyimpan
+  const tanggalIso = editor ? teksKeIso(editor.tanggal) : null
+  const bisaSimpan = editor && tanggalIso && editor.penerima && String(editor.nominal).trim() !== '' && !menyimpan
 
   const simpan = async () => {
     if (!bisaSimpan) return
     setMenyimpan(true)
     setGagal('')
-    const isi = { tanggal: editor.tanggal, penerima: editor.penerima, nominal: nominalAngka }
+    const isi = { tanggal: tanggalIso, penerima: editor.penerima, nominal: nominalAngka }
     try {
       const hasil = editor.id ? await ubahKas(editor.id, isi) : await tambahKas(isi)
       setBaris((lama) => {
@@ -113,11 +114,15 @@ export default function Kas({ aktif }) {
       <label className="block text-xs text-[var(--muted)]">
         Tanggal
         <input
-          type="date"
+          type="text"
+          inputMode="numeric"
+          placeholder="dd/mm/yyyy"
+          maxLength={10}
           value={editor?.tanggal || ''}
-          onChange={(e) => setEditor({ ...editor, tanggal: e.target.value })}
-          className={`${isian} mt-1`}
+          onChange={(e) => setEditor({ ...editor, tanggal: rapikanKetikTanggal(e.target.value) })}
+          className={`${isian} mt-1 ${editor?.tanggal && !tanggalIso ? 'border-red-400' : ''}`}
         />
+        {editor?.tanggal && !tanggalIso && <span className="text-red-600">Tulis tanggal lengkap, contoh 05/10/2026</span>}
       </label>
       <label className="block text-xs text-[var(--muted)]">
         Penerima arisan (dari daftar nama)
@@ -139,7 +144,7 @@ export default function Kas({ aktif }) {
         <input
           type="text"
           inputMode="numeric"
-          value={editor?.nominal ?? ''}
+          value={editor?.nominal ? formatRupiah(editor.nominal) : ''}
           onChange={(e) => setEditor({ ...editor, nominal: e.target.value.replace(/\D/g, '') })}
           className={`${isian} mt-1 text-right`}
         />

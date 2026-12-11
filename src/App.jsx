@@ -4,7 +4,7 @@ import Nama from './pages/Nama.jsx'
 import Kas from './pages/Kas.jsx'
 import { useTema } from './lib/theme.js'
 
-const VERSI = 'v1.2'
+const VERSI = 'v1.3'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },
