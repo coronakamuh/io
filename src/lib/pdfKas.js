@@ -21,7 +21,7 @@ export async function buatPdfKas(baris) {
   const lebarTabel = A4[0] - MARGIN * 2
   const kolom = [
     { judul: 'No.', lebar: 44, rata: 'tengah' },
-    { judul: 'Tanggal', lebar: 150, rata: 'kiri' },
+    { judul: 'Tanggal', lebar: 150, rata: 'kanan' },
     { judul: 'Penerima', lebar: lebarTabel - 44 - 150 - 110, rata: 'kiri' },
     { judul: 'Nominal (Rp)', lebar: 110, rata: 'kanan' },
   ]
