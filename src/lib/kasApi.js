@@ -39,14 +39,10 @@ export async function hapusKas(id) {
   if (error) throw error
 }
 
-// ---- Format tanggal dan uang (tanggal disimpan sebagai 'YYYY-MM-DD') ----
-const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
-const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
-
+// ---- Format tanggal dan uang (tanggal disimpan sebagai 'YYYY-MM-DD', tampil dd/mm/yyyy) ----
 export function formatTanggal(iso) {
-  const [y, m, d] = iso.split('-').map(Number)
-  const hari = HARI[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]
-  return `${hari}, ${d} ${BULAN[m - 1]} ${y}`
+  const [y, m, d] = iso.split('-')
+  return `${d}/${m}/${y}`
 }
 
 export function formatRupiah(n) {
