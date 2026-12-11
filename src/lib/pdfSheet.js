@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { buatXlsx } from './excelExport.js'
+import { bacaBentuk, gambarBentuk } from './pdfBentuk.js'
 
 // Ekspor PDF per sheet. Membaca isi file Excel hasil ekspor (nilai, gaya, lebar kolom, tinggi baris,
 // pengaturan cetak, gambar) lalu menggambarnya ke PDF vektor dengan ukuran kertas yang sama.
@@ -244,15 +245,16 @@ function bacaSheet(xml, gaya, sst) {
   }
 }
 
-// ---------- gambar (logo) ----------
-async function bacaGambar(zip, jalurSheet) {
+// ---------- gambar (logo) dan bentuk (kotak) ----------
+async function bacaGambar(zip, jalurSheet, tema) {
   const namaRel = jalurSheet.replace('worksheets/', 'worksheets/_rels/') + '.rels'
   const rel = zip.file(namaRel)
   if (!rel) return []
   const relXml = await rel.async('string')
   const dr = /Target="\.\.\/drawings\/([^"]+)"/.exec(relXml)
   if (!dr) return []
-  const drXml = await zip.file(`xl/drawings/${dr[1]}`).async('string')
+  // buang cadangan mc:Fallback supaya bentuk yang sama tidak tergambar dua kali
+  const drXml = (await zip.file(`xl/drawings/${dr[1]}`).async('string')).replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, '')
   const drRel = zip.file(`xl/drawings/_rels/${dr[1]}.rels`)
   const peta = new Map()
   if (drRel) {
@@ -267,21 +269,25 @@ async function bacaGambar(zip, jalurSheet) {
     const ke = (/<xdr:to>([\s\S]*?)<\/xdr:to>/.exec(m[0]) || [, ''])[1]
     const emb = /r:embed="([^"]+)"/.exec(m[0])
     const ext = /<a:ext\b[^>]*cx="(\d+)"[^>]*cy="(\d+)"/.exec(m[0])
-    const berkas = emb && peta.get(emb[1])
-    if (!berkas || !zip.file(berkas)) continue
-    hasil.push({
-      berkas,
+    const posisi = {
       dari: { c: nomor(dari, 'col') + 1, co: nomor(dari, 'colOff') / 12700, r: nomor(dari, 'row') + 1, ro: nomor(dari, 'rowOff') / 12700 },
       ke: ke ? { c: nomor(ke, 'col') + 1, co: nomor(ke, 'colOff') / 12700, r: nomor(ke, 'row') + 1, ro: nomor(ke, 'rowOff') / 12700 } : null,
       ukuran: ext ? [Number(ext[1]) / 12700, Number(ext[2]) / 12700] : null,
-    })
+    }
+    const berkas = emb && peta.get(emb[1])
+    if (berkas && zip.file(berkas)) {
+      hasil.push({ berkas, ...posisi })
+      continue
+    }
+    const bentuk = bacaBentuk(m[0], tema)
+    if (bentuk) hasil.push({ bentuk, ...posisi })
   }
   return hasil
 }
 
 // ---------- gambar halaman ----------
 const WINANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
-const GANTI = { '−': '-', '‐': '-', '‑': '-', ' ': ' ', ' ': ' ' }
+const GANTI = { '−': '-', '‐': '-', '‑': '-', '\u00a0': ' ', '\u202f': ' ', '\u2009': ' ' }
 const bersihkan = (s) => [...String(s)].map((ch) => GANTI[ch] || (ch.charCodeAt(0) <= 255 || WINANSI_EXTRA.has(ch) ? ch : '?')).join('')
 
 const TEBAL_GARIS = { hair: 0.25, thin: 0.5, dotted: 0.5, dashed: 0.5, medium: 1, double: 1.5, thick: 1.75 }
@@ -479,15 +485,9 @@ async function gambarSheet(doc, zip, info, opsi) {
           if (b.turun) garis(b.d, k.x, k.y, k.x + k.w, k.y + k.h)
         }
       }
-      // 3. gambar
+      // 3. gambar dan bentuk
       for (const g of gambar) {
         if (g.dari.r < r1 || g.dari.r > r2 || g.dari.c < c1 || g.dari.c > c2) continue
-        let img = gambarCache.get(g.berkas)
-        if (!img) {
-          const bytes = await zip.file(g.berkas).async('uint8array')
-          img = /\.jpe?g$/i.test(g.berkas) ? await doc.embedJpg(bytes) : await doc.embedPng(bytes)
-          gambarCache.set(g.berkas, img)
-        }
         const ax = (mulaiKol.get(g.dari.c) + g.dari.co - mulaiKol.get(c1)) * skala + x0
         const ay = (mulaiBar.get(g.dari.r) + g.dari.ro - mulaiBar.get(r1)) * skala + y0
         let w
@@ -498,6 +498,16 @@ async function gambarSheet(doc, zip, info, opsi) {
         } else {
           w = g.ukuran[0] * skala
           h = g.ukuran[1] * skala
+        }
+        if (g.bentuk) {
+          gambarBentuk(hal, g.bentuk, ax, ay, w, h, ph, skala)
+          continue
+        }
+        let img = gambarCache.get(g.berkas)
+        if (!img) {
+          const bytes = await zip.file(g.berkas).async('uint8array')
+          img = /\.jpe?g$/i.test(g.berkas) ? await doc.embedJpg(bytes) : await doc.embedPng(bytes)
+          gambarCache.set(g.berkas, img)
         }
         hal.drawImage(img, { x: ax, y: Y(ay + h), width: w, height: h })
       }
@@ -609,7 +619,7 @@ export async function buatPdfSheet(templateBytes, daftar, indeks, pilihan = {}) 
     ? [...(await baca('xl/sharedStrings.xml')).matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => teksT(m[1]))
     : []
   const sheet = bacaSheet(await baca(`xl/${dipilih.jalur}`), gaya, sst)
-  const gambar = await bacaGambar(zip, `xl/${dipilih.jalur}`)
+  const gambar = await bacaGambar(zip, `xl/${dipilih.jalur}`, tema)
 
   // area cetak (jika ada)
   let area = null
