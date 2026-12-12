@@ -253,7 +253,7 @@ function terlaluLebar(nama) {
 // Template asli: 56 baris data (3-58) + footer (59-60). Diperluas jadi 60 baris data (3-62) + footer (63-64):
 // baris 58-61 salinan baris tengah (57), baris 62 = baris akhir asli (bergaris bawah), footer bergeser 4 baris.
 const LEMBARAN_BARIS_AKHIR = 62
-const TINGGI_LEMBARAN = '14.4' // 60 baris x 14,4 pt + judul + footer tetap muat 1 halaman Legal
+const TINGGI_LEMBARAN = '13.5' // 60 baris x 13,5 pt (18 px) + header 112,5 pt + judul + footer tetap muat 1 halaman Legal
 const BLOK_LEMBARAN = 60 // nomor kolom ke-2, 3, 4 = +60, +120, +180
 
 function perluasLembaran(xml) {
@@ -305,8 +305,26 @@ function gantiJudulIuran(xml) {
   )
 }
 
-function buatLembaran(xmlAsli, daftar) {
-  const xml = gantiJudulIuran(lebarkanKolomNama(perluasLembaran(xmlAsli)))
+// Header baru print folio: satu gambar banner selebar tabel (kolom A-L, baris 1), mengganti logo, kotak, dan judul lama.
+const TINGGI_HEADER_LEMBARAN = '112.5' // 150 px; lebar kolom A-L = 776 px, gambar berbanding 5,2 : 1
+const DRAWING_HEADER_LEMBARAN = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>12</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Header folio"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="7391400" cy="1428750"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>`
+const RELS_DRAWING_HEADER_LEMBARAN = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/header-folio.png"/></Relationships>`
+
+async function muatHeaderFolio() {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}header-folio.png`)
+    if (res.ok) return new Uint8Array(await res.arrayBuffer())
+  } catch {
+    // tanpa gambar header baru, header lama dari template tetap dipakai
+  }
+  return null
+}
+
+function buatLembaran(xmlAsli, daftar, pakaiHeaderBaru = false) {
+  let xml = gantiJudulIuran(lebarkanKolomNama(perluasLembaran(xmlAsli)))
+  if (pakaiHeaderBaru) xml = xml.replace(/(<row r="1"[^>]*?\sht=")[^"]*(")/, `$1${TINGGI_HEADER_LEMBARAN}$2`)
   const nomor = new Map()
   for (const m of xml.matchAll(/<c r="([ADGJ])(\d+)"[^>/]*><v>(\d+)<\/v><\/c>/g)) {
     nomor.set(`${m[1]}${m[2]}`, Number(m[3]))
@@ -355,7 +373,7 @@ function kosongkanStringTakTerpakai(sst, sheetXmls) {
   })
 }
 
-export async function buatXlsx(templateBytes, daftarMentah) {
+export async function buatXlsx(templateBytes, daftarMentah, headerFolio) {
   const daftar = daftarMentah.map((n) => String(n).trim()).filter(Boolean)
   if (daftar.length > MAKS_NAMA) {
     throw new Error(`File Excel hanya mendukung sampai ${MAKS_NAMA} nama (sekarang ${daftar.length}).`)
@@ -372,7 +390,8 @@ export async function buatXlsx(templateBytes, daftarMentah) {
   const index1 = buatIndex(s3, daftar)
   const index2 = buatIndex(s4, daftar)
   const index3 = buatIndex(s4, daftar, true)
-  const lembaran = buatLembaran(s5, daftar)
+  const bytesHeader = headerFolio === undefined ? await muatHeaderFolio() : headerFolio
+  const lembaran = buatLembaran(s5, daftar, Boolean(bytesHeader))
 
   zip.file('xl/styles.xml', gayaBaru.xml)
   zip.file('xl/worksheets/sheet1.xml', lot)
@@ -381,6 +400,11 @@ export async function buatXlsx(templateBytes, daftarMentah) {
   zip.file('xl/worksheets/sheet4.xml', index2)
   zip.file('xl/worksheets/sheet5.xml', lembaran)
   zip.file('xl/worksheets/sheet7.xml', index3)
+  if (bytesHeader) {
+    zip.file('xl/media/header-folio.png', bytesHeader)
+    zip.file('xl/drawings/drawing1.xml', DRAWING_HEADER_LEMBARAN)
+    zip.file('xl/drawings/_rels/drawing1.xml.rels', RELS_DRAWING_HEADER_LEMBARAN)
+  }
 
   const tambah = tambahSheetIndex3(rapikanWorkbook(await baca('xl/workbook.xml')), await baca('xl/_rels/workbook.xml.rels'), await baca('[Content_Types].xml'))
   zip.file('xl/workbook.xml', tambah.wb)
@@ -419,8 +443,8 @@ export async function buatXlsx(templateBytes, daftarMentah) {
   return zip
 }
 
-export async function buatXlsxBytes(templateBytes, daftar, tipe = 'uint8array') {
-  const zip = await buatXlsx(templateBytes, daftar)
+export async function buatXlsxBytes(templateBytes, daftar, tipe = 'uint8array', headerFolio) {
+  const zip = await buatXlsx(templateBytes, daftar, headerFolio)
   return zip.generateAsync({ type: tipe, compression: 'DEFLATE' })
 }
 

@@ -599,7 +599,7 @@ function terapkanWarnaIndex(gaya) {
 export const NAMA_SHEET_PDF = ['LOT A4', 'SUMBER', 'INDEX F4', 'INDEX2 F4', 'INDEX3 F4', 'print folio', 'Laporan Kas A4']
 
 export async function buatPdfSheet(templateBytes, daftar, indeks, pilihan = {}) {
-  const zip = await buatXlsx(templateBytes, daftar)
+  const zip = await buatXlsx(templateBytes, daftar, pilihan.headerFolio)
   const baca = (p) => zip.file(p).async('string')
   const wb = await baca('xl/workbook.xml')
   const rels = await baca('xl/_rels/workbook.xml.rels')
