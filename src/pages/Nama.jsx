@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ClipboardList, Plus, Trash2, Check, X, Search, Loader2, ArrowUp, ArrowDown, MoveRight, Undo2, Redo2, Cloud, Download, FileText, Sun, Moon, Monitor, Circle, CircleDot, History } from 'lucide-react'
+import { ClipboardList, Plus, Trash2, Check, X, Search, Loader2, ArrowUp, ArrowDown, MoveRight, Undo2, Redo2, Cloud } from 'lucide-react'
 import EmptyState from '../components/EmptyState.jsx'
 import { ambilNama, tambahBanyak, ubahNama, hapusNama, hapusBanyak, simpanUrutan, pesanError } from '../lib/namaApi.js'
 import { geser, pindahKe, beriUrutan } from '../lib/urutan.js'
-import { unduhExcel, MAKS_NAMA } from '../lib/excelExport.js'
-import RiwayatPanel from '../components/RiwayatPanel.jsx'
+import { MAKS_NAMA } from '../lib/excelExport.js'
 import { tulisRiwayat } from '../lib/riwayatApi.js'
-import { unduhPdfSheet, unduhPdfIndexTengah, NAMA_SHEET_PDF } from '../lib/pdfSheet.js'
-import { unduhPdfIndexGabungan, NAMA_PDF_INDEX_GABUNGAN, KUNCI_PDF_INDEX_GABUNGAN } from '../lib/pdfIndexGabungan.js'
 
 const rapikan = (s) => s.replace(/\s+/g, ' ').trim().toUpperCase()
-const URUT_TEMA = ['terang', 'gelap', 'neo-putih', 'neo-hitam', 'sistem']
-const LABEL_TEMA = { terang: 'Terang', gelap: 'Gelap', 'neo-putih': 'Neo putih', 'neo-hitam': 'Neo hitam', sistem: 'Sistem' }
-const IKON_TEMA = { terang: Sun, gelap: Moon, 'neo-putih': Circle, 'neo-hitam': CircleDot, sistem: Monitor }
 
 const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-sm'
 const input =
@@ -22,7 +16,7 @@ const aksi =
 const tombolIkon =
   'rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--navy-soft)] hover:text-[var(--text)] disabled:opacity-50'
 
-export default function Nama({ tema, setTema }) {
+export default function Nama() {
   const [daftar, setDaftar] = useState([])
   const [memuat, setMemuat] = useState(true)
   const [gagal, setGagal] = useState('')
@@ -30,12 +24,7 @@ export default function Nama({ tema, setTema }) {
   const [baru, setBaru] = useState('')
   const [posisi, setPosisi] = useState('akhir') // 'akhir' | 'nomor'
   const [diNomor, setDiNomor] = useState('')
-  const [mengunduh, setMengunduh] = useState(false)
-  const [bukaRiwayat, setBukaRiwayat] = useState(false)
-  const [menuPdf, setMenuPdf] = useState(false)
-  const [pdfSedang, setPdfSedang] = useState(null) // indeks sheet yang sedang dibuat
   const [konfirmasi, setKonfirmasi] = useState(null) // { judul, isi, jalankan }
-  const [galatUnduh, setGalatUnduh] = useState('')
   const [menyimpan, setMenyimpan] = useState(false)
   const [cari, setCari] = useState('')
   const [editId, setEditId] = useState(null)
@@ -244,48 +233,6 @@ export default function Nama({ tema, setTema }) {
     }
   }
 
-  const unduhPdf = async (i) => {
-    setPdfSedang(i)
-    setGalatUnduh('')
-    try {
-      const namaDaftar = daftarRef.current.map((d) => d.nama)
-      if (i === KUNCI_PDF_INDEX_GABUNGAN) await unduhPdfIndexGabungan(namaDaftar)
-      else await unduhPdfSheet(namaDaftar, i)
-      setMenuPdf(false)
-    } catch (e) {
-      setGalatUnduh(e?.message || 'Gagal membuat PDF. Coba lagi.')
-      setMenuPdf(false)
-    } finally {
-      setPdfSedang(null)
-    }
-  }
-
-  const unduhPdfSementara = async () => {
-    setPdfSedang('sementara')
-    setGalatUnduh('')
-    try {
-      await unduhPdfIndexTengah(daftarRef.current.map((d) => d.nama))
-      setMenuPdf(false)
-    } catch (e) {
-      setGalatUnduh(e?.message || 'Gagal membuat PDF. Coba lagi.')
-      setMenuPdf(false)
-    } finally {
-      setPdfSedang(null)
-    }
-  }
-
-  const unduh = async () => {
-    setMengunduh(true)
-    setGalatUnduh('')
-    try {
-      await unduhExcel(daftarRef.current.map((d) => d.nama))
-    } catch (e) {
-      setGalatUnduh(e?.message || 'Gagal membuat file Excel. Coba lagi.')
-    } finally {
-      setMengunduh(false)
-    }
-  }
-
   const terapkanUrutan = (baruList, awal = true) => {
     const bernomor = beriUrutan(baruList)
     const sama = bernomor.every((d, i) => d.id === daftarRef.current[i]?.id)
@@ -438,7 +385,6 @@ export default function Nama({ tema, setTema }) {
       </button>
     ) : null
 
-  const IkonTema = IKON_TEMA[tema] || Monitor
   const jumlahBaru = urai(baru).baruList.length
   const kelebihan = daftar.length > MAKS_NAMA
 
@@ -446,143 +392,74 @@ export default function Nama({ tema, setTema }) {
     <div className={pilih.size > 0 ? 'pb-28' : 'pb-6'}>
       <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--card)]">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-2.5 sm:px-6">
-          <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--navy)] text-[var(--on-navy)] sm:flex">
-            <ClipboardList size={16} />
-          </div>
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-sm font-semibold text-[var(--text)]">Lot Undian</h1>
+            <h1 className="truncate text-lg font-bold text-[var(--text)]">Nama</h1>
             <p className="flex items-center gap-1.5 text-xs text-[var(--muted)]">
               {daftar.length} nama {infoStatus}
             </p>
           </div>
           <button type="button" onClick={urungkan} disabled={riwayat.length === 0} className={tombolIkon} title="Urungkan (Ctrl+Z)" aria-label="Urungkan">
-            <Undo2 size={18} />
+            <Undo2 size={20} />
           </button>
           <button type="button" onClick={ulangi} disabled={maju.length === 0} className={tombolIkon} title="Ulangi (Ctrl+Y)" aria-label="Ulangi">
-            <Redo2 size={18} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setTema(URUT_TEMA[(URUT_TEMA.indexOf(tema) + 1) % URUT_TEMA.length])}
-            className={tombolIkon}
-            title={`Tema: ${LABEL_TEMA[tema] || tema} (ketuk untuk ganti)`}
-            aria-label={`Ganti tema (sekarang ${LABEL_TEMA[tema] || tema})`}
-          >
-            <IkonTema size={18} />
-          </button>
-          <button type="button" onClick={() => setBukaRiwayat(true)} className={tombolIkon} title="Riwayat perubahan" aria-label="Riwayat perubahan">
-            <History size={18} />
-          </button>
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              onClick={() => setMenuPdf((v) => !v)}
-              disabled={memuat || daftar.length === 0 || kelebihan}
-              className="flex items-center gap-1.5 rounded-xl border border-[var(--line)] px-3 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--navy-soft)] disabled:opacity-50"
-              aria-haspopup="menu"
-              aria-label="Unduh PDF per sheet"
-              aria-expanded={menuPdf}
-            >
-              <FileText size={16} /> <span className="hidden sm:inline">PDF</span>
-            </button>
-            {menuPdf && (
-              <>
-                <div className="fixed inset-0 z-30" onClick={() => pdfSedang === null && setMenuPdf(false)} />
-                <div role="menu" className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-1.5 shadow-xl">
-                  <p className="px-3 pb-1 pt-1.5 text-xs text-[var(--muted)]">Unduh PDF per sheet</p>
-                  {NAMA_SHEET_PDF.map((nama, i) => {
-                    // INDEX F4, INDEX2 F4, INDEX3 F4 digabung jadi satu tombol "INDEX" (di posisi INDEX F4)
-                    const sheetIndex = /^INDEX/.test(nama)
-                    if (sheetIndex && i !== NAMA_SHEET_PDF.findIndex((n) => /^INDEX/.test(n))) return null
-                    const kunci = sheetIndex ? KUNCI_PDF_INDEX_GABUNGAN : i
-                    return (
-                      <button
-                        key={nama}
-                        type="button"
-                        role="menuitem"
-                        disabled={pdfSedang !== null}
-                        onClick={() => unduhPdf(kunci)}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--text)] hover:bg-[var(--navy-soft)] disabled:opacity-60"
-                      >
-                        {sheetIndex ? NAMA_PDF_INDEX_GABUNGAN : nama}
-                        {pdfSedang === kunci ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} className="text-[var(--muted)]" />}
-                      </button>
-                    )
-                  })}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={pdfSedang !== null}
-                    onClick={unduhPdfSementara}
-                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--text)] hover:bg-[var(--navy-soft)] disabled:opacity-60"
-                  >
-                    sementara
-                    {pdfSedang === 'sementara' ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} className="text-[var(--muted)]" />}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={unduh}
-            disabled={mengunduh || memuat || daftar.length === 0 || kelebihan}
-            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-3 py-2 text-sm font-medium text-[var(--on-navy)] disabled:opacity-50"
-          >
-            {mengunduh ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-            <span className="hidden sm:inline">Unduh Excel</span>
-            <span className="sm:hidden">Unduh</span>
+            <Redo2 size={20} />
           </button>
         </div>
       </header>
 
       <div className="mx-auto max-w-5xl px-3 pt-3 sm:px-6">
-        {(kelebihan || galatUnduh) && (
+        {kelebihan && (
           <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
-            {kelebihan ? `File Excel hanya mendukung sampai ${MAKS_NAMA} nama (sekarang ${daftar.length}). Hapus beberapa nama dulu.` : galatUnduh}
+            {`File Excel hanya mendukung sampai ${MAKS_NAMA} nama (sekarang ${daftar.length}). Hapus beberapa nama dulu.`}
           </p>
         )}
 
-        <form onSubmit={tambah} className={`${kartu} mb-3 p-3`}>
-          <textarea
-            className={`${input} resize-y`}
-            rows={2}
-            value={baru}
-            onChange={(e) => setBaru(e.target.value)}
-            placeholder="Tambah nama — ketik satu, atau tempel banyak (satu per baris / pisah koma)"
-            aria-label="Nama baru"
-          />
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-            <select
-              value={posisi}
-              onChange={(e) => setPosisi(e.target.value)}
-              aria-label="Posisi nama baru"
-              className="rounded-xl border border-[var(--line)] bg-[var(--card)] px-2.5 py-2 text-sm text-[var(--text)] outline-none focus:border-[var(--navy)]"
-            >
-              <option value="akhir">Di akhir daftar</option>
-              <option value="nomor">Mulai di nomor…</option>
-            </select>
-            {posisi === 'nomor' && (
-              <input
-                type="number"
-                min={1}
-                max={daftar.length}
-                value={diNomor}
-                onChange={(e) => setDiNomor(e.target.value)}
-                placeholder="No."
-                aria-label="Mulai di nomor"
-                className="w-20 rounded-xl border border-[var(--line)] bg-[var(--card)] px-2.5 py-2 text-sm text-[var(--text)] outline-none focus:border-[var(--navy)]"
-              />
-            )}
+        <form onSubmit={tambah} className="mb-3">
+          <div className="flex items-start gap-2">
+            <textarea
+              className={`${input} min-h-11 resize-y`}
+              rows={1}
+              value={baru}
+              onChange={(e) => setBaru(e.target.value)}
+              placeholder="Tambah nama (tempel banyak: satu per baris atau pisah koma)"
+              aria-label="Nama baru"
+            />
             <button
               type="submit"
               disabled={jumlahBaru === 0 || menyimpan}
-              className="ml-auto flex items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-medium text-[var(--on-navy)] disabled:opacity-50"
+              aria-label={jumlahBaru > 1 ? `Tambah ${jumlahBaru} nama` : 'Tambah nama'}
+              title={jumlahBaru > 1 ? `Tambah ${jumlahBaru} nama` : 'Tambah nama'}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--navy)] text-[var(--on-navy)] disabled:opacity-50"
             >
-              {menyimpan ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-              Tambah{jumlahBaru > 1 ? ` ${jumlahBaru} nama` : ''}
+              {menyimpan ? <Loader2 size={18} className="animate-spin" /> : <Plus size={20} />}
             </button>
           </div>
+          {jumlahBaru > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-xs text-[var(--muted)]">{jumlahBaru} nama baru, posisi:</span>
+              <select
+                value={posisi}
+                onChange={(e) => setPosisi(e.target.value)}
+                aria-label="Posisi nama baru"
+                className="rounded-xl border border-[var(--line)] bg-[var(--card)] px-2.5 py-2 text-sm text-[var(--text)] outline-none focus:border-[var(--navy)]"
+              >
+                <option value="akhir">Di akhir daftar</option>
+                <option value="nomor">Mulai di nomor…</option>
+              </select>
+              {posisi === 'nomor' && (
+                <input
+                  type="number"
+                  min={1}
+                  max={daftar.length}
+                  value={diNomor}
+                  onChange={(e) => setDiNomor(e.target.value)}
+                  placeholder="No."
+                  aria-label="Mulai di nomor"
+                  className="w-20 rounded-xl border border-[var(--line)] bg-[var(--card)] px-2.5 py-2 text-sm text-[var(--text)] outline-none focus:border-[var(--navy)]"
+                />
+              )}
+            </div>
+          )}
         </form>
 
         {pesan && (
@@ -735,8 +612,6 @@ export default function Nama({ tema, setTema }) {
           </section>
         )}
       </div>
-
-      <RiwayatPanel buka={bukaRiwayat} onTutup={() => setBukaRiwayat(false)} />
 
       {konfirmasi && (
         <div className="fixed inset-0 z-40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={konfirmasi.judul}>
