@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Download, FileText, Loader2 } from 'lucide-react'
 import { ambilNama } from '../lib/namaApi.js'
+import { tandaGrupPdf } from '../lib/grup.js'
 import { ambilKas } from '../lib/kasApi.js'
 import { unduhPdfKas } from '../lib/pdfKas.js'
 import { unduhExcel, MAKS_NAMA } from '../lib/excelExport.js'
@@ -32,6 +33,7 @@ function daftarPdfLot() {
 
 export default function Unduh({ aktif }) {
   const [nama, setNama] = useState([])
+  const [tanda, setTanda] = useState([]) // warna tanda grup per nama (untuk PDF print folio)
   const [jumlahKas, setJumlahKas] = useState(0)
   const [memuat, setMemuat] = useState(true)
   const [sedang, setSedang] = useState(null) // kunci unduhan yang sedang dibuat
@@ -41,6 +43,7 @@ export default function Unduh({ aktif }) {
     try {
       const [n, k] = await Promise.all([ambilNama(), ambilKas()])
       setNama(n.map((d) => d.nama))
+      setTanda(tandaGrupPdf(n))
       setJumlahKas(k.length)
     } catch {
       setGalat('Gagal memuat data. Coba lagi.')
@@ -122,7 +125,7 @@ export default function Unduh({ aktif }) {
             FileText,
             judul,
             ket,
-            () => (kunci === KUNCI_PDF_INDEX_GABUNGAN ? unduhPdfIndexGabungan(nama) : unduhPdfSheet(nama, kunci)),
+            () => (kunci === KUNCI_PDF_INDEX_GABUNGAN ? unduhPdfIndexGabungan(nama) : unduhPdfSheet(nama, kunci, { tandaGrup: tanda })),
             { mati: tanpaNama || kelebihan },
           ),
         )}

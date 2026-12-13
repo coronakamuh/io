@@ -443,7 +443,7 @@ async function gambarSheet(doc, zip, info, opsi) {
         hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: judulAngka ? (pakaiJudul ? WARNA_INDEX.latarJudulAngka : WARNA_INDEX.latarJudulAngkaAwal) : s.s.fill })
       }
       // 1b. pemformatan bersyarat (baris genap berwarna)
-      for (const f of S.cf) {
+      for (const f of opsi.tanpaZebra ? [] : S.cf) {
         for (let r = Math.max(f.r1, r1); r <= Math.min(f.r2, r2); r++) {
           if (r % 2 !== f.sisa || tinggiBar(r) === 0) continue
           const ca = Math.max(f.c1, c1)
@@ -483,6 +483,24 @@ async function gambarSheet(doc, zip, info, opsi) {
         if (b.d && (b.naik || b.turun)) {
           if (b.naik) garis(b.d, k.x, k.y + k.h, k.x + k.w, k.y)
           if (b.turun) garis(b.d, k.x, k.y, k.x + k.w, k.y + k.h)
+        }
+      }
+      // 2b. print folio: tanda warna di tepi kiri nama yang satu grup (sel nama di kolom B, E, H, K; baris data 3-62)
+      if (opsi.tandaGrup) {
+        const KOLOM_NAMA = [2, 5, 8, 11]
+        for (const s of sel) {
+          const blok = KOLOM_NAMA.indexOf(s.c)
+          if (blok < 0 || s.r < 3 || s.r > 62 || tertutup.has(`${s.r},${s.c}`)) continue
+          const hex = opsi.tandaGrup[blok * 60 + (s.r - 3)]
+          if (!hex) continue
+          const k = kotak(s.r, s.c, gabungDi.get(`${s.r},${s.c}`))
+          hal.drawRectangle({
+            x: k.x,
+            y: Y(k.y + k.h),
+            width: 3 * Math.max(skala, 0.7),
+            height: k.h,
+            color: rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255),
+          })
         }
       }
       // 3. gambar dan bentuk
@@ -638,6 +656,9 @@ export async function buatPdfSheet(templateBytes, daftar, indeks, pilihan = {}) 
     jilidKiriPt: /^INDEX/.test(jenis) ? (JILID_MM * 72) / 25.4 : 0,
     // Laporan Kas: seluruh isi dipaskan memenuhi 1 lembar kertas A4
     satuHalaman: /^LAPORAN KAS/.test(jenis),
+    // print folio: tanpa garis zebra, nama yang digrup diberi tanda warna di tepi kiri (hanya PDF)
+    tanpaZebra: /^PRINT FOLIO/.test(jenis),
+    tandaGrup: /^PRINT FOLIO/.test(jenis) ? pilihan.tandaGrup || null : null,
     indexSheet: /^INDEX/.test(jenis), // sheet INDEX/INDEX2/INDEX3 (latar angka judul kolom)
     // INDEX: judul kolom (baris 1-2: nomor kolom dan garis diagonal) diulang di atas setiap halaman, hanya di PDF
     ulangJudul: /^INDEX/.test(jenis) ? 2 : 0,
@@ -653,11 +674,11 @@ export async function buatPdfSheet(templateBytes, daftar, indeks, pilihan = {}) 
   return { bytes: await doc.save(), nama: dipilih.nama }
 }
 
-export async function unduhPdfSheet(daftar, indeks) {
+export async function unduhPdfSheet(daftar, indeks, pilihan = {}) {
   const url = `${import.meta.env.BASE_URL}template-lot-index.xlsx`
   const res = await fetch(`${url}?v=${Date.now()}`, { cache: 'no-store' })
   if (!res.ok) throw new Error('Template Excel tidak ditemukan.')
-  const { bytes, nama } = await buatPdfSheet(await res.arrayBuffer(), daftar, indeks)
+  const { bytes, nama } = await buatPdfSheet(await res.arrayBuffer(), daftar, indeks, pilihan)
   const href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
   const a = document.createElement('a')
   a.href = href

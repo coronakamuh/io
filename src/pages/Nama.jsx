@@ -3,6 +3,7 @@ import { ClipboardList, Plus, Trash2, Check, X, Search, Loader2, ArrowUp, ArrowD
 import EmptyState from '../components/EmptyState.jsx'
 import { ambilNama, tambahBanyak, ubahNama, hapusNama, hapusBanyak, simpanUrutan, pesanError } from '../lib/namaApi.js'
 import { geser, pindahKe, beriUrutan } from '../lib/urutan.js'
+import { posisiGrup, buatGrup, lepasGrup } from '../lib/grup.js'
 import { MAKS_NAMA } from '../lib/excelExport.js'
 import { tulisRiwayat } from '../lib/riwayatApi.js'
 
@@ -15,6 +16,19 @@ const aksi =
   'flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--card)] px-2.5 py-1.5 text-sm text-[var(--text)] hover:bg-[var(--navy-soft)] disabled:opacity-50'
 const tombolIkon =
   'rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--navy-soft)] hover:text-[var(--text)] disabled:opacity-50'
+
+// Lingkaran tipis berwarna di sekeliling nama yang satu grup (tiap grup warnanya beda dengan tetangganya).
+function gayaGrup(g) {
+  if (!g) return undefined
+  const garis = `2px solid ${g.warna}`
+  return {
+    borderLeft: garis,
+    borderRight: garis,
+    borderTop: g.awal ? garis : undefined,
+    borderBottom: g.akhir ? garis : undefined,
+    borderRadius: `${g.awal ? 10 : 0}px ${g.awal ? 10 : 0}px ${g.akhir ? 10 : 0}px ${g.akhir ? 10 : 0}px`,
+  }
+}
 
 export default function Nama() {
   const [daftar, setDaftar] = useState([])
@@ -89,6 +103,8 @@ export default function Nama() {
     if (muncul.length) bagian.push(`nama ditambah: ${muncul.slice(0, 5).join(', ')}${muncul.length > 5 ? ` (+${muncul.length - 5})` : ''}`)
     if (hilang.length) bagian.push(`nama dibuang: ${hilang.slice(0, 5).join(', ')}${hilang.length > 5 ? ` (+${hilang.length - 5})` : ''}`)
     if (ganti.length) bagian.push(`nama diganti: ${ganti.slice(0, 3).join('; ')}`)
+    const gantiGrup = ke.filter((d) => idDari.has(d.id) && (idDari.get(d.id).grup ?? null) !== (d.grup ?? null)).length
+    if (gantiGrup) bagian.push(`grup ${gantiGrup} nama diubah`)
     if (!bagian.length) bagian.push('urutan nama dikembalikan')
     return bagian.join(' | ')
   }
@@ -110,7 +126,7 @@ export default function Nama() {
     const hapusIds = [...server.keys()].filter((id) => !idTarget.has(id))
     const simpan = target.filter((d) => {
       const x = server.get(d.id)
-      return !x || x.nama !== d.nama || x.urutan !== d.urutan
+      return !x || x.nama !== d.nama || x.urutan !== d.urutan || (x.grup ?? null) !== (d.grup ?? null)
     })
     if (hapusIds.length) await hapusBanyak(hapusIds)
     if (simpan.length) await simpanUrutan(simpan)
@@ -251,6 +267,31 @@ export default function Nama() {
     if (target) setFokus({ id: target.id, n: Date.now() })
   }
 
+  // Grup / Lepas grup untuk nama yang dipilih. Kalau semua yang dipilih sudah bergrup, tombolnya menjadi "Lepas grup".
+  const semuaBergrup = () => {
+    const t = daftarRef.current.filter((d) => pilih.has(d.id))
+    return t.length > 0 && t.every((d) => d.grup)
+  }
+  const kerjakanGrup = () => {
+    const lepas = semuaBergrup()
+    const terpilih = daftarRef.current.filter((d) => pilih.has(d.id))
+    if (!lepas && terpilih.length < 2) return
+    const idBaru = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `g${Date.now()}${Math.random().toString(36).slice(2, 7)}`
+    const baru = beriUrutan(lepas ? lepasGrup(daftarRef.current, pilih) : buatGrup(daftarRef.current, pilih, idBaru))
+    setPesan('')
+    tulisLog(
+      baru
+        .map((d, i) => ({ d, no: i + 1 }))
+        .filter(({ d }) => pilih.has(d.id))
+        .map(({ d, no }) => ({ aksi: 'ubah', nama: d.nama, nomor: no, keterangan: lepas ? 'dikeluarkan dari grup' : 'dimasukkan ke grup' })),
+    )
+    catat()
+    setLokal(baru)
+    jadwalkanSimpan()
+    const awal = baru.find((d) => pilih.has(d.id))
+    if (awal) setFokus({ id: awal.id, n: Date.now() })
+  }
+
   const pulihkan = (target) => {
     setLokal(target)
     const ada = new Set(target.map((d) => d.id))
@@ -385,6 +426,7 @@ export default function Nama() {
       </button>
     ) : null
 
+  const petaGrup = useMemo(() => posisiGrup(daftar), [daftar])
   const jumlahBaru = urai(baru).baruList.length
   const kelebihan = daftar.length > MAKS_NAMA
 
@@ -512,6 +554,19 @@ export default function Nama() {
                 <button type="button" onClick={() => terapkanUrutan(geser(daftarRef.current, pilih, 1), false)} className={aksi}>
                   <ArrowDown size={14} /> Turun
                 </button>
+                <button
+                  type="button"
+                  onClick={kerjakanGrup}
+                  disabled={!semuaBergrup() && pilih.size < 2}
+                  title={semuaBergrup() ? 'Keluarkan nama yang dipilih dari grupnya' : 'Kelompokkan nama yang dipilih (minimal 2)'}
+                  className={`${aksi} border-[var(--navy)] font-medium text-[var(--navy)]`}
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray={semuaBergrup() ? '2.2 2' : undefined} aria-hidden="true">
+                    <rect x="1.5" y="2.5" width="13" height="11" rx="3" />
+                    <path d="M5 6.5h6M5 9.5h6" strokeDasharray="none" />
+                  </svg>
+                  {semuaBergrup() ? 'Lepas grup' : 'Grup'}
+                </button>
                 <form onSubmit={pindahNomor} className="flex items-center gap-2">
                   <input
                     type="number"
@@ -582,6 +637,7 @@ export default function Nama() {
                       key={d.id}
                       id={`nama-${d.id}`}
                       className={'scroll-mt-16 flex items-center border-b border-[var(--line)] ' + (pilih.has(d.id) ? 'bg-[var(--navy-soft)]' : '')}
+                      style={gayaGrup(petaGrup.get(d.id))}
                     >
                       <label className="flex shrink-0 cursor-pointer items-center gap-1 py-1.5 pl-2 pr-1" title="Pilih untuk digeser">
                         <input

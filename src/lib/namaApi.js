@@ -1,6 +1,6 @@
 import { supabase } from './supabase.js'
 
-const KOLOM = 'id, nama, urutan, posisi_lot, posisi_index'
+const KOLOM = 'id, nama, urutan, posisi_lot, posisi_index, grup'
 
 export async function ambilNama() {
   const { data, error } = await supabase
@@ -53,7 +53,7 @@ export async function simpanUrutan(baris) {
   const { error } = await supabase
     .from('lot_nama')
     .upsert(
-      baris.map(({ id, nama, urutan }) => ({ id, nama, urutan })),
+      baris.map(({ id, nama, urutan, grup }) => ({ id, nama, urutan, grup: grup ?? null })),
       { onConflict: 'id' },
     )
   if (error) throw error
