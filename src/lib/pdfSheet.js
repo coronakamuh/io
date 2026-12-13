@@ -491,7 +491,7 @@ async function gambarSheet(doc, zip, info, opsi) {
         if (!hex || tertutup.has(`${s.r},${s.c}`)) continue
         const k = kotak(s.r, s.c, gabungDi.get(`${s.r},${s.c}`))
         const x = k.x + k.w - 0.4
-        hal.drawLine({ start: { x, y: Y(k.y) }, end: { x, y: Y(k.y + k.h) }, thickness: 2.4 * Math.max(skala, 0.7), color: hexKeRgb(hex) })
+        hal.drawLine({ start: { x, y: Y(k.y) }, end: { x, y: Y(k.y + k.h) }, thickness: 1.8 * Math.max(skala, 0.7), color: hexKeRgb(hex) })
       }
       // 3. gambar dan bentuk
       for (const g of gambar) {
