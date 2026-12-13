@@ -3,7 +3,7 @@ import { ClipboardList, Plus, Trash2, Check, X, Search, Loader2, ArrowUp, ArrowD
 import EmptyState from '../components/EmptyState.jsx'
 import { ambilNama, tambahBanyak, ubahNama, hapusNama, hapusBanyak, simpanUrutan, pesanError } from '../lib/namaApi.js'
 import { geser, pindahKe, beriUrutan } from '../lib/urutan.js'
-import { posisiGrup, buatGrup, lepasGrup } from '../lib/grup.js'
+import { posisiGrup, buatGrup, lepasGrup, idGrupBaru } from '../lib/grup.js'
 import { MAKS_NAMA } from '../lib/excelExport.js'
 import { tulisRiwayat } from '../lib/riwayatApi.js'
 
@@ -276,7 +276,7 @@ export default function Nama() {
     const lepas = semuaBergrup()
     const terpilih = daftarRef.current.filter((d) => pilih.has(d.id))
     if (!lepas && terpilih.length < 2) return
-    const idBaru = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `g${Date.now()}${Math.random().toString(36).slice(2, 7)}`
+    const idBaru = idGrupBaru(daftarRef.current)
     const baru = beriUrutan(lepas ? lepasGrup(daftarRef.current, pilih) : buatGrup(daftarRef.current, pilih, idBaru))
     setPesan('')
     tulisLog(

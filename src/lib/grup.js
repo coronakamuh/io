@@ -1,8 +1,36 @@
 // Pengelompokan nama. Setiap nama punya `grup` (teks id grup atau null). Nama satu grup ditaruh berurutan.
-// Warna grup tidak disimpan: dihitung dari urutan daftar supaya grup yang berdekatan tidak pernah sama warnanya
-// (web dan PDF memakai perhitungan yang sama).
+// Warna grup acak (tersimpan di id grup) dan dijaga supaya grup yang berdekatan tidak mirip (web dan PDF memakai perhitungan yang sama).
 
-export const PALET_GRUP = ['#E67E22', '#16A085', '#8E44AD', '#2980B9', '#C0392B', '#B7950B', '#27AE60', '#D81B60', '#5D6D7E']
+// Warna acak: sudut warna (hue 0-359) diundi saat grup dibuat dan ikut tersimpan di id grup ("<hue>:<kode>"), jadi
+// warnanya tetap sama setiap dibuka dan sama di web dan PDF. Id lama tanpa hue diubah jadi hue dari kodenya.
+function hueDariId(id) {
+  const m = /^(\d{1,3}):/.exec(id)
+  if (m) return Number(m[1]) % 360
+  let h = 0
+  for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 360
+  return h
+}
+const jarakHue = (a, b) => Math.min(Math.abs(a - b) % 360, 360 - (Math.abs(a - b) % 360))
+
+function hslKeHex(h, s, l) {
+  const a = s * Math.min(l, 1 - l)
+  const f = (n) => {
+    const k = (n + h / 30) % 12
+    const v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    return Math.round(v * 255).toString(16).padStart(2, '0')
+  }
+  return `#${f(0)}${f(8)}${f(4)}`
+}
+export const hueKeHex = (h) => hslKeHex(h, 0.68, 0.42)
+
+// Id grup baru dengan warna acak yang dijauhkan dari warna grup lain yang sudah ada.
+export function idGrupBaru(daftar) {
+  const ada = [...new Set(daftar.filter((d) => d.grup).map((d) => hueDariId(d.grup)))]
+  let hue = Math.floor(Math.random() * 360)
+  for (let i = 0; i < 60 && ada.some((h) => jarakHue(h, hue) < 35); i++) hue = Math.floor(Math.random() * 360)
+  const kode = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}${Math.random().toString(36).slice(2, 8)}`
+  return `${hue}:${kode}`
+}
 
 // Deretan nama berurutan yang satu grup (minimal 2 nama) = satu "blok" yang dilingkari.
 function cariBlok(daftar) {
@@ -33,13 +61,16 @@ export function warnaGrup(daftar) {
       tambah(blok[i - 1].grup, b.grup)
     }
   })
-  const warna = new Map()
+  // hue tiap grup; kalau bertetangga terlalu mirip dengan grup lain (kurang dari 40 derajat), digeser sampai cukup beda
+  const hue = new Map()
   for (const b of blok) {
-    if (warna.has(b.grup)) continue
-    const dipakai = new Set([...(tetangga.get(b.grup) || [])].map((g) => warna.get(g)).filter(Boolean))
-    const pilihan = PALET_GRUP.find((w) => !dipakai.has(w)) || PALET_GRUP[warna.size % PALET_GRUP.length]
-    warna.set(b.grup, pilihan)
+    if (hue.has(b.grup)) continue
+    const dekat = [...(tetangga.get(b.grup) || [])].map((g) => hue.get(g)).filter((h) => h !== undefined)
+    let h = hueDariId(b.grup)
+    for (let i = 0; i < 12 && dekat.some((x) => jarakHue(x, h) < 40); i++) h = (h + 47) % 360
+    hue.set(b.grup, h)
   }
+  const warna = new Map([...hue].map(([g, h]) => [g, hueKeHex(h)]))
   return { blok, warna }
 }
 
