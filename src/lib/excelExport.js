@@ -88,7 +88,9 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
   const sel = [...sheetXml.matchAll(/<c\b[^>]*? r="([A-Z]+)(\d+)"[^>]*? s="(\d+)"/g)].map((m) => ({ k: m[1], r: Number(m[2]), s: Number(m[3]) }))
   const bergaris = sel.filter((c) => adaGaris(c.s))
   if (bergaris.length === 0) return { styles: stylesXml, sheet: sheetXml }
-  const rMin = Math.min(...bergaris.map((c) => c.r))
+  // baris 1 = kop (gambar header sudah punya bingkai sendiri): tanpa garis sel. Tabel dimulai dari baris 2.
+  const rKop = Math.min(...bergaris.map((c) => c.r))
+  const rMin = rKop + 1
   const rMax = Math.max(...bergaris.map((c) => c.r))
   const kiri = 'A'
   const kanan = 'L'
@@ -147,15 +149,19 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
   }
   for (const c of sel) {
     if (!xfs[c.s]) continue
-    const sisi = adaGaris(c.s) ? sisiDari(c) : []
+    const sisi = adaGaris(c.s) && c.r !== rKop ? sisiDari(c) : []
     // daftar nama (kolom B, E, H, K) dan sel "Rp." di kanan bawah rata kiri; selain itu rata tengah
-    const kiriSaja = (['B', 'E', 'H', 'K'].includes(c.k) && c.r >= rMin + 2 && c.r <= rMax - 2) || (c.k === 'J' && c.r >= rMax - 1)
+    const kiriSaja = (['B', 'E', 'H', 'K'].includes(c.k) && c.r >= rMin + 1 && c.r <= rMax - 2) || (c.k === 'J' && c.r >= rMax - 1)
     const mode = kiriSaja ? 'left' : 'center'
-    const judul = c.r === rMin + 1
-    const kunci = `${c.s}|${sisi.join(',')}|${mode}|${judul}`
+    const judul = c.r === rMin
+    const kop = c.r === rKop
+    const kunci = `${c.s}|${sisi.join(',')}|${mode}|${judul}|${kop}`
     if (!petaXf.has(kunci)) {
       let x = xfs[c.s]
-      if (sisi.length > 0) {
+      if (kop) {
+        x = x.replace(/borderId="\d+"/, 'borderId="0"')
+        if (!/applyBorder=/.test(x)) x = x.replace(/<xf\b/, '<xf applyBorder="1"')
+      } else if (sisi.length > 0) {
         const bid = idBorder(c.s)
         const bk = `${bid}|${sisi.join(',')}`
         if (!petaBorder.has(bk)) {
