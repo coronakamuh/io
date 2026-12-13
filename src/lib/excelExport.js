@@ -103,6 +103,17 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
   const fillBaru = []
   // judul kolom (baris kedua tabel): latar maroon, huruf putih tebal
   const JUDUL_FILL = '<fill><patternFill patternType="solid"><fgColor rgb="FF800000"/><bgColor indexed="64"/></patternFill></fill>'
+  const PUTIH_FILL = '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill>'
+  const idFill = (xml) => {
+    let i = fillBaru.indexOf(xml)
+    if (i < 0) i = fillBaru.push(xml) - 1
+    return fills.length + i
+  }
+  // sel nomor (kolom A, D, G, J) di baris data: latar putih
+  const jadikanPutih = (x) => {
+    if (!blokFill) return x
+    return x.replace(/fillId="\d+"/, `fillId="${idFill(PUTIH_FILL)}"`).replace(/ applyFill="[^"]*"/g, '').replace(/<xf\b/, '<xf applyFill="1"')
+  }
   const jadikanJudul = (x) => {
     const fid = Number((x.match(/fontId="(\d+)"/) || [])[1])
     if (!blokFont || !blokFill || !Number.isFinite(fid) || !fonts[fid]) return x
@@ -114,10 +125,9 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
       petaFont.set(fid, fonts.length + fontBaru.length)
       fontBaru.push(f)
     }
-    if (fillBaru.length === 0) fillBaru.push(JUDUL_FILL)
     return x
       .replace(/fontId="\d+"/, `fontId="${petaFont.get(fid)}"`)
-      .replace(/fillId="\d+"/, `fillId="${fills.length}"`)
+      .replace(/fillId="\d+"/, `fillId="${idFill(JUDUL_FILL)}"`)
       .replace(/ apply(Font|Fill)="[^"]*"/g, '')
       .replace(/<xf\b/, '<xf applyFont="1" applyFill="1"')
   }
@@ -155,7 +165,8 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
     const mode = kiriSaja ? 'left' : 'center'
     const judul = c.r === rMin
     const kop = c.r === rKop
-    const kunci = `${c.s}|${sisi.join(',')}|${mode}|${judul}|${kop}`
+    const nomor = ['A', 'D', 'G', 'J'].includes(c.k) && c.r >= rMin + 1 && c.r <= rMax - 2
+    const kunci = `${c.s}|${sisi.join(',')}|${mode}|${judul}|${kop}|${nomor}`
     if (!petaXf.has(kunci)) {
       let x = xfs[c.s]
       if (kop) {
@@ -178,7 +189,7 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
         if (!/applyBorder=/.test(x)) x = x.replace(/<xf\b/, '<xf applyBorder="1"')
       }
       petaXf.set(kunci, xfs.length + xfBaru.length)
-      xfBaru.push(ratakan(judul ? jadikanJudul(x) : x, mode))
+      xfBaru.push(ratakan(judul ? jadikanJudul(x) : nomor ? jadikanPutih(x) : x, mode))
     }
     hasil.set(`${c.k}${c.r}`, petaXf.get(kunci))
   }
@@ -187,7 +198,7 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
     .replace(blokB[0], `<borders count="${borders.length + borderBaru.length}">${blokB[2]}${borderBaru.join('')}</borders>`)
     .replace(blokXf[0], `<cellXfs count="${xfs.length + xfBaru.length}">${blokXf[2]}${xfBaru.join('')}</cellXfs>`)
   if (fontBaru.length > 0) styles = styles.replace(blokFont[0], `<fonts count="${fonts.length + fontBaru.length}"${blokFont[2]}>${blokFont[3]}${fontBaru.join('')}</fonts>`)
-  if (fillBaru.length > 0) styles = styles.replace(blokFill[0], `<fills count="${fills.length + 1}">${blokFill[2]}${fillBaru.join('')}</fills>`)
+  if (fillBaru.length > 0) styles = styles.replace(blokFill[0], `<fills count="${fills.length + fillBaru.length}">${blokFill[2]}${fillBaru.join('')}</fills>`)
   const sheet = sheetXml.replace(/(<c\b[^>]*? r="([A-Z]+\d+)"[^>]*? s=")(\d+)(")/g, (u, a, ref, n, c) => (hasil.has(ref) ? a + hasil.get(ref) + c : u))
   return { styles, sheet }
 }
