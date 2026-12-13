@@ -7,7 +7,7 @@ import MenuLainnya from './components/MenuLainnya.jsx'
 import RiwayatPanel from './components/RiwayatPanel.jsx'
 import { useTema } from './lib/theme.js'
 
-const VERSI = 'v2.19'
+const VERSI = 'v2.20'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },

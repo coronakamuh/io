@@ -485,11 +485,11 @@ async function gambarSheet(doc, zip, info, opsi) {
           if (b.turun) garis(b.d, k.x, k.y, k.x + k.w, k.y + k.h)
         }
       }
-      // 2b. print folio: nama yang digrup ditandai kurung siku "]" di kanan sel nama, setebal 1 pt, berwarna mirip latar sel nomor.
+      // 2b. print folio: nama yang digrup ditandai kurung siku "]" di kanan sel nama, setebal 1 pt, berwarna maroon #800000 (sama dengan judul kolom).
       // opsi.tandaGrup = id grup per nomor urut nama (atau null); deretan berurutan dengan id sama dalam satu kolom = satu kurung.
       if (opsi.tandaGrup) {
         for (const [blok, c] of [2, 5, 8, 11].entries()) {
-          const warnaKurung = S.sel.get(`3,${c - 1}`)?.s.fill || rgb(0.85, 0.85, 0.85)
+          const warnaKurung = rgb(0x80 / 255, 0, 0) // maroon klasik #800000, sama dengan judul kolom tabel
           let i = 0
           while (i < 60) {
             const id = opsi.tandaGrup[blok * 60 + i]
