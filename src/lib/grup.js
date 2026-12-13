@@ -21,7 +21,7 @@ function hslKeHex(h, s, l) {
   }
   return `#${f(0)}${f(8)}${f(4)}`
 }
-export const hueKeHex = (h) => hslKeHex(h, 0.68, 0.42)
+export const hueKeHex = (h) => hslKeHex(h, 0.78, 0.6)
 
 // Id grup baru dengan warna acak yang dijauhkan dari warna grup lain yang sudah ada.
 export function idGrupBaru(daftar) {
