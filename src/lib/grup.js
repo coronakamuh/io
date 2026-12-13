@@ -32,7 +32,7 @@ export function idGrupBaru(daftar) {
   return `${hue}:${kode}`
 }
 
-// Deretan nama berurutan yang satu grup (minimal 2 nama) = satu "blok" yang dilingkari.
+// Deretan nama berurutan yang satu grup (boleh hanya 1 nama) = satu "blok" yang dilingkari.
 function cariBlok(daftar) {
   const blok = []
   let i = 0
@@ -40,7 +40,7 @@ function cariBlok(daftar) {
     const g = daftar[i].grup
     let j = i
     if (g) while (j + 1 < daftar.length && daftar[j + 1].grup === g) j++
-    if (g && j > i) blok.push({ grup: g, awal: i, akhir: j })
+    if (g) blok.push({ grup: g, awal: i, akhir: j })
     i = j + 1
   }
   return blok
@@ -92,12 +92,8 @@ export function tandaGrupPdf(daftar) {
   return daftar.map((d) => peta.get(d.id)?.warna ?? null)
 }
 
-// Grup yang anggotanya kurang dari 2 dibubarkan.
-export function rapikanGrup(daftar) {
-  const hitung = new Map()
-  daftar.forEach((d) => d.grup && hitung.set(d.grup, (hitung.get(d.grup) || 0) + 1))
-  return daftar.map((d) => (d.grup && hitung.get(d.grup) < 2 ? { ...d, grup: null } : d))
-}
+// Grup boleh beranggota 1 nama (tetap diberi penanda); grup tanpa anggota otomatis hilang karena tidak ada namanya.
+export const rapikanGrup = (daftar) => daftar
 
 // Jadikan nama yang dipilih satu grup baru; mereka dikumpulkan berurutan, mulai dari posisi nama terpilih yang paling atas.
 export function buatGrup(daftar, pilih, idBaru) {

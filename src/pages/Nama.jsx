@@ -275,7 +275,7 @@ export default function Nama() {
   const kerjakanGrup = () => {
     const lepas = semuaBergrup()
     const terpilih = daftarRef.current.filter((d) => pilih.has(d.id))
-    if (!lepas && terpilih.length < 2) return
+    if (!lepas && terpilih.length < 1) return
     const idBaru = idGrupBaru(daftarRef.current)
     const baru = beriUrutan(lepas ? lepasGrup(daftarRef.current, pilih) : buatGrup(daftarRef.current, pilih, idBaru))
     setPesan('')
@@ -557,8 +557,8 @@ export default function Nama() {
                 <button
                   type="button"
                   onClick={kerjakanGrup}
-                  disabled={!semuaBergrup() && pilih.size < 2}
-                  title={semuaBergrup() ? 'Keluarkan nama yang dipilih dari grupnya' : 'Kelompokkan nama yang dipilih (minimal 2)'}
+                 
+                  title={semuaBergrup() ? 'Keluarkan nama yang dipilih dari grupnya' : 'Kelompokkan nama yang dipilih (boleh 1 nama)'}
                   className={`${aksi} border-[var(--navy)] font-medium text-[var(--navy)]`}
                 >
                   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray={semuaBergrup() ? '2.2 2' : undefined} aria-hidden="true">
