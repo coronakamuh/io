@@ -73,7 +73,7 @@ function tambahGayaLot20(stylesXml, lotXml) {
   return { xml, gaya: xfs.length }
 }
 
-// Isi sel tabel print folio diratakan tengah (kiri-kanan dan atas-bawah). Garis KELILING tabel print folio diberi warna hijau (sama dengan bingkai header); garis dalam tetap seperti template.
+// Isi sel tabel print folio diratakan tengah (kiri-kanan dan atas-bawah), kecuali daftar nama dan sel "Rp." yang rata kiri. Garis KELILING tabel print folio diberi warna hijau (sama dengan bingkai header); garis dalam tetap seperti template.
 // Jenis garis tidak diubah, hanya warna sisi terluar; salinan border dan gaya sel dibuat khusus sheet ini
 // supaya sheet lain tidak ikut berubah.
 const WARNA_GARIS_LEMBARAN = 'FF1B5E3A'
@@ -109,10 +109,10 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
     return [c.k === kiri && 'left', noKolom(k2) >= noKolom(kanan) && 'right', c.r === rMin && 'top', r2 >= rMax && 'bottom'].filter(Boolean)
   }
   const hasil = new Map()
-  const tengahkan = (x) => {
+  const ratakan = (x, mode) => {
     const lama = (x.match(/<alignment\b([^>]*?)\/>/) || [])[1] || ''
     const jaga = ['wrapText', 'shrinkToFit'].map((n) => (new RegExp(`${n}="[^"]*"`).exec(lama) || [''])[0]).filter(Boolean).join(' ')
-    const al = `<alignment horizontal="center" vertical="center"${jaga ? ' ' + jaga : ''}/>`
+    const al = `<alignment horizontal="${mode}" vertical="center"${jaga ? ' ' + jaga : ''}/>`
     let y = x.replace(/<alignment\b[^>]*?\/>/, '')
     y = /\/>$/.test(y) ? y.replace(/\/>$/, `>${al}</xf>`) : y.replace(/^(<xf\b[^>]*?>)/, `$1${al}`)
     if (!/applyAlignment=/.test(y)) y = y.replace(/<xf\b/, '<xf applyAlignment="1"')
@@ -121,7 +121,10 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
   for (const c of sel) {
     if (!xfs[c.s]) continue
     const sisi = adaGaris(c.s) ? sisiDari(c) : []
-    const kunci = `${c.s}|${sisi.join(',')}`
+    // daftar nama (kolom B, E, H, K) dan sel "Rp." di kanan bawah rata kiri; selain itu rata tengah
+    const kiriSaja = (['B', 'E', 'H', 'K'].includes(c.k) && c.r >= rMin + 2 && c.r <= rMax - 2) || (c.k === 'J' && c.r >= rMax - 1)
+    const mode = kiriSaja ? 'left' : 'center'
+    const kunci = `${c.s}|${sisi.join(',')}|${mode}`
     if (!petaXf.has(kunci)) {
       let x = xfs[c.s]
       if (sisi.length > 0) {
@@ -141,7 +144,7 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
         if (!/applyBorder=/.test(x)) x = x.replace(/<xf\b/, '<xf applyBorder="1"')
       }
       petaXf.set(kunci, xfs.length + xfBaru.length)
-      xfBaru.push(tengahkan(x))
+      xfBaru.push(ratakan(x, mode))
     }
     hasil.set(`${c.k}${c.r}`, petaXf.get(kunci))
   }
