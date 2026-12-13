@@ -116,7 +116,7 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
     if (!petaFont.has(kunciF)) {
       let f = fonts[fid].replace(/<(b|color)\b[^>]*?\/>/g, '')
       f = f.replace(/^<font\b([^>]*?)\/>$/, '<font$1></font>')
-      f = /<sz\b/.test(f) ? f.replace(/(<sz\b[^>]*?\/>)/, '$1<color rgb="FF800000"/>') : f.replace(/<\/font>$/, '<color rgb="FF800000"/></font>')
+      f = /<sz\b/.test(f) ? f.replace(/(<sz\b[^>]*?\/>)/, '$1<color rgb="FF666666"/>') : f.replace(/<\/font>$/, '<color rgb="FF666666"/></font>')
       petaFont.set(kunciF, fonts.length + fontBaru.length)
       fontBaru.push(f)
     }
