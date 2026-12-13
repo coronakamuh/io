@@ -452,12 +452,12 @@ async function gambarSheet(doc, zip, info, opsi) {
           hal.drawRectangle({ x: kx(ca), y: Y(ky(r + 1)), width: kx(cb + 1) - kx(ca), height: ky(r + 1) - ky(r), color: f.fill })
         }
       }
-      // 1c. print folio: sel nomor nama yang digrup diberi latar warna pastel (angkanya ditebalkan saat ditulis)
+      // 1c. print folio: sel nomor nama yang digrup diberi latar warna grup (angkanya putih dan tebal saat ditulis)
       for (const s of sel) {
         const hex = warnaNomorGrup(opsi, s)
         if (!hex || tertutup.has(`${s.r},${s.c}`)) continue
         const k = kotak(s.r, s.c, gabungDi.get(`${s.r},${s.c}`))
-        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: pastel(hex) })
+        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: hexKeRgb(hex) })
       }
       // 2. garis tepi
       for (const s of sel) {
@@ -566,7 +566,7 @@ async function gambarSheet(doc, zip, info, opsi) {
         if (s.s.v === 'top') yAtas = k.y + 1
         else if (s.s.v === 'center') yAtas = k.y + (k.h - total) / 2
         else yAtas = k.y + k.h - total - 1
-        const warnaTeks = merah ? rgb(0.85, 0, 0) : f.warna
+        const warnaTeks = warnaNomorGrup(opsi, s) ? rgb(1, 1, 1) : merah ? rgb(0.85, 0, 0) : f.warna
         baris.forEach((tx, i) => {
           const lw = font.widthOfTextAtSize(tx, ukuran)
           const h = s.s.h || (typeof s.nilai === 'number' ? 'right' : 'left')
@@ -609,11 +609,7 @@ function warnaNomorGrup(opsi, s) {
   const blok = KOLOM_NOMOR_FOLIO.indexOf(s.c)
   return blok < 0 ? null : opsi.tandaGrup[blok * 60 + (s.r - 3)] || null
 }
-// warna pastel: campur warna grup dengan putih
-function pastel(hex) {
-  const m = (i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.38 + 255 * 0.62) / 255
-  return rgb(m(1), m(3), m(5))
-}
+const hexKeRgb = (hex) => rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255)
 
 // ---------- titik masuk ----------
 export const NAMA_SHEET_PDF = ['LOT A4', 'SUMBER', 'INDEX F4', 'INDEX2 F4', 'INDEX3 F4', 'print folio', 'Laporan Kas A4']
