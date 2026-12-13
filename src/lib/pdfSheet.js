@@ -452,6 +452,13 @@ async function gambarSheet(doc, zip, info, opsi) {
           hal.drawRectangle({ x: kx(ca), y: Y(ky(r + 1)), width: kx(cb + 1) - kx(ca), height: ky(r + 1) - ky(r), color: f.fill })
         }
       }
+      // 1c. print folio: sel nomor nama yang digrup diberi latar warna pastel (angkanya ditebalkan saat ditulis)
+      for (const s of sel) {
+        const hex = warnaNomorGrup(opsi, s)
+        if (!hex || tertutup.has(`${s.r},${s.c}`)) continue
+        const k = kotak(s.r, s.c, gabungDi.get(`${s.r},${s.c}`))
+        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: pastel(hex) })
+      }
       // 2. garis tepi
       for (const s of sel) {
         const b = s.s.border
@@ -485,24 +492,6 @@ async function gambarSheet(doc, zip, info, opsi) {
           if (b.turun) garis(b.d, k.x, k.y, k.x + k.w, k.y + k.h)
         }
       }
-      // 2b. print folio: tanda warna di tepi kiri nama yang satu grup (sel nama di kolom B, E, H, K; baris data 3-62)
-      if (opsi.tandaGrup) {
-        const KOLOM_NAMA = [2, 5, 8, 11]
-        for (const s of sel) {
-          const blok = KOLOM_NAMA.indexOf(s.c)
-          if (blok < 0 || s.r < 3 || s.r > 62 || tertutup.has(`${s.r},${s.c}`)) continue
-          const hex = opsi.tandaGrup[blok * 60 + (s.r - 3)]
-          if (!hex) continue
-          const k = kotak(s.r, s.c, gabungDi.get(`${s.r},${s.c}`))
-          hal.drawRectangle({
-            x: k.x,
-            y: Y(k.y + k.h),
-            width: 3 * Math.max(skala, 0.7),
-            height: k.h,
-            color: rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255),
-          })
-        }
-      }
       // 3. gambar dan bentuk
       for (const g of gambar) {
         if (g.dari.r < r1 || g.dari.r > r2 || g.dari.c < c1 || g.dari.c > c2) continue
@@ -532,7 +521,7 @@ async function gambarSheet(doc, zip, info, opsi) {
       // 4. teks
       for (const s of sel) {
         if (s.nilai === '' || tertutup.has(`${s.r},${s.c}`)) continue
-        const f = s.s.font
+        const f = warnaNomorGrup(opsi, s) ? { ...s.s.font, b: true } : s.s.font
         const font = await ambilFont(f)
         let teks
         let merah = false
@@ -613,6 +602,19 @@ function terapkanWarnaIndex(gaya) {
   })
 }
 
+// Print folio: kolom nomor (A, D, G, J) baris data 3-62 -> warna grup nama di nomor itu (atau null).
+const KOLOM_NOMOR_FOLIO = [1, 4, 7, 10]
+function warnaNomorGrup(opsi, s) {
+  if (!opsi.tandaGrup || s.r < 3 || s.r > 62) return null
+  const blok = KOLOM_NOMOR_FOLIO.indexOf(s.c)
+  return blok < 0 ? null : opsi.tandaGrup[blok * 60 + (s.r - 3)] || null
+}
+// warna pastel: campur warna grup dengan putih
+function pastel(hex) {
+  const m = (i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.38 + 255 * 0.62) / 255
+  return rgb(m(1), m(3), m(5))
+}
+
 // ---------- titik masuk ----------
 export const NAMA_SHEET_PDF = ['LOT A4', 'SUMBER', 'INDEX F4', 'INDEX2 F4', 'INDEX3 F4', 'print folio', 'Laporan Kas A4']
 
@@ -656,7 +658,7 @@ export async function buatPdfSheet(templateBytes, daftar, indeks, pilihan = {}) 
     jilidKiriPt: /^INDEX/.test(jenis) ? (JILID_MM * 72) / 25.4 : 0,
     // Laporan Kas: seluruh isi dipaskan memenuhi 1 lembar kertas A4
     satuHalaman: /^LAPORAN KAS/.test(jenis),
-    // print folio: tanpa garis zebra, nama yang digrup diberi tanda warna di tepi kiri (hanya PDF)
+    // print folio: tanpa garis zebra, nomor nama yang digrup diberi latar pastel dan angka tebal (hanya PDF)
     tanpaZebra: /^PRINT FOLIO/.test(jenis),
     tandaGrup: /^PRINT FOLIO/.test(jenis) ? pilihan.tandaGrup || null : null,
     indexSheet: /^INDEX/.test(jenis), // sheet INDEX/INDEX2/INDEX3 (latar angka judul kolom)
