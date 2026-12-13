@@ -73,6 +73,44 @@ function tambahGayaLot20(stylesXml, lotXml) {
   return { xml, gaya: xfs.length }
 }
 
+// Garis tabel print folio diberi warna hijau (sama dengan bingkai header). Garis yang sudah ada dipakai apa adanya
+// (jenis dan sisinya tidak berubah), hanya warnanya; salinan border dan gaya sel dibuat supaya sheet lain tidak ikut berubah.
+const WARNA_GARIS_LEMBARAN = 'FF1B5E3A'
+function hijaukanGarisLembaran(stylesXml, sheetXml) {
+  const blokB = stylesXml.match(/<borders count="(\d+)">([\s\S]*?)<\/borders>/)
+  const blokXf = stylesXml.match(/<cellXfs count="(\d+)">([\s\S]*?)<\/cellXfs>/)
+  if (!blokB || !blokXf) return { styles: stylesXml, sheet: sheetXml }
+  const borders = blokB[2].match(/<border\b[^>]*?(?:\/>|>[\s\S]*?<\/border>)/g) || []
+  const xfs = blokXf[2].match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g) || []
+  const borderBaru = []
+  const petaBorder = new Map()
+  const xfBaru = []
+  const petaXf = new Map()
+  const dipakai = new Set([...sheetXml.matchAll(/<c\b[^>]*? s="(\d+)"/g)].map((m) => Number(m[1])))
+  for (const i of dipakai) {
+    const xf = xfs[i]
+    const bid = Number((xf && xf.match(/borderId="(\d+)"/) || [])[1])
+    if (!xf || !Number.isFinite(bid) || !borders[bid]) continue
+    if (!petaBorder.has(bid)) {
+      const b = borders[bid].replace(/<(left|right|top|bottom)\b([^>]*?)>([\s\S]*?)<\/\1>/g, (u, sisi, atr, isi) =>
+        /style="/.test(atr) ? `<${sisi}${atr}><color rgb="${WARNA_GARIS_LEMBARAN}"/></${sisi}>` : u,
+      )
+      petaBorder.set(bid, borders.length + borderBaru.length)
+      borderBaru.push(b)
+    }
+    let x = xf.replace(/borderId="\d+"/, `borderId="${petaBorder.get(bid)}"`)
+    if (!/applyBorder=/.test(x)) x = x.replace(/<xf\b/, '<xf applyBorder="1"')
+    petaXf.set(i, xfs.length + xfBaru.length)
+    xfBaru.push(x)
+  }
+  if (xfBaru.length === 0) return { styles: stylesXml, sheet: sheetXml }
+  const styles = stylesXml
+    .replace(blokB[0], `<borders count="${borders.length + borderBaru.length}">${blokB[2]}${borderBaru.join('')}</borders>`)
+    .replace(blokXf[0], `<cellXfs count="${xfs.length + xfBaru.length}">${blokXf[2]}${xfBaru.join('')}</cellXfs>`)
+  const sheet = sheetXml.replace(/(<c\b[^>]*? s=")(\d+)(")/g, (u, a, n, c) => (petaXf.has(Number(n)) ? a + petaXf.get(Number(n)) + c : u))
+  return { styles, sheet }
+}
+
 function sisipkanPemisahHalaman(xml) {
   const brk = []
   for (let r = LOT_BARIS_PER_HALAMAN; r < LOT_BARIS_MAKS; r += LOT_BARIS_PER_HALAMAN) {
@@ -391,9 +429,10 @@ export async function buatXlsx(templateBytes, daftarMentah, headerFolio) {
   const index2 = buatIndex(s4, daftar)
   const index3 = buatIndex(s4, daftar, true)
   const bytesHeader = headerFolio === undefined ? await muatHeaderFolio() : headerFolio
-  const lembaran = buatLembaran(s5, daftar, Boolean(bytesHeader))
+  const hijau = hijaukanGarisLembaran(gayaBaru.xml, buatLembaran(s5, daftar, Boolean(bytesHeader)))
+  const lembaran = hijau.sheet
 
-  zip.file('xl/styles.xml', gayaBaru.xml)
+  zip.file('xl/styles.xml', hijau.styles)
   zip.file('xl/worksheets/sheet1.xml', lot)
   zip.file('xl/worksheets/sheet2.xml', sumber)
   zip.file('xl/worksheets/sheet3.xml', index1)
