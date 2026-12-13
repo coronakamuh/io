@@ -485,13 +485,30 @@ async function gambarSheet(doc, zip, info, opsi) {
           if (b.turun) garis(b.d, k.x, k.y, k.x + k.w, k.y + k.h)
         }
       }
-      // 2b. print folio: nomor nama yang digrup ditandai garis warna grup di tepi kanan sel nomor (di atas garis tepi)
-      for (const s of sel) {
-        const hex = warnaNomorGrup(opsi, s)
-        if (!hex || tertutup.has(`${s.r},${s.c}`)) continue
-        const k = kotak(s.r, s.c, gabungDi.get(`${s.r},${s.c}`))
-        const x = k.x + k.w - 0.4
-        hal.drawLine({ start: { x, y: Y(k.y) }, end: { x, y: Y(k.y + k.h) }, thickness: 1.8 * Math.max(skala, 0.7), color: hexKeRgb(hex) })
+      // 2b. print folio: nama yang digrup ditandai kurung siku "]" di kanan sel nama, setebal 1 pt, berwarna mirip latar sel nomor.
+      // opsi.tandaGrup = id grup per nomor urut nama (atau null); deretan berurutan dengan id sama dalam satu kolom = satu kurung.
+      if (opsi.tandaGrup) {
+        for (const [blok, c] of [2, 5, 8, 11].entries()) {
+          const warnaKurung = S.sel.get(`3,${c - 1}`)?.s.fill || rgb(0.85, 0.85, 0.85)
+          let i = 0
+          while (i < 60) {
+            const id = opsi.tandaGrup[blok * 60 + i]
+            let j = i
+            if (id) while (j + 1 < 60 && opsi.tandaGrup[blok * 60 + j + 1] === id) j++
+            if (id && 3 + i >= r1 && 3 + j <= r2) {
+              const ka = kotak(3 + i, c)
+              const kb = kotak(3 + j, c)
+              const xr = ka.x + ka.w - 1.6
+              const yA = ka.y + 1.6
+              const yB = kb.y + kb.h - 1.6
+              const t = 1 * Math.max(skala, 0.7)
+              hal.drawLine({ start: { x: xr - 4, y: Y(yA) }, end: { x: xr, y: Y(yA) }, thickness: t, color: warnaKurung })
+              hal.drawLine({ start: { x: xr, y: Y(yA) }, end: { x: xr, y: Y(yB) }, thickness: t, color: warnaKurung })
+              hal.drawLine({ start: { x: xr - 4, y: Y(yB) }, end: { x: xr, y: Y(yB) }, thickness: t, color: warnaKurung })
+            }
+            i = j + 1
+          }
+        }
       }
       // 3. gambar dan bentuk
       for (const g of gambar) {
@@ -602,15 +619,6 @@ function terapkanWarnaIndex(gaya) {
     return x
   })
 }
-
-// Print folio: kolom nomor (A, D, G, J) baris data 3-62 -> warna grup nama di nomor itu (atau null).
-const KOLOM_NOMOR_FOLIO = [1, 4, 7, 10]
-function warnaNomorGrup(opsi, s) {
-  if (!opsi.tandaGrup || s.r < 3 || s.r > 62) return null
-  const blok = KOLOM_NOMOR_FOLIO.indexOf(s.c)
-  return blok < 0 ? null : opsi.tandaGrup[blok * 60 + (s.r - 3)] || null
-}
-const hexKeRgb = (hex) => rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255)
 
 // ---------- titik masuk ----------
 export const NAMA_SHEET_PDF = ['LOT A4', 'SUMBER', 'INDEX F4', 'INDEX2 F4', 'INDEX3 F4', 'print folio', 'Laporan Kas A4']

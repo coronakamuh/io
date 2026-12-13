@@ -73,10 +73,9 @@ export function posisiGrup(daftar) {
   return peta
 }
 
-// Untuk PDF: warna per nomor urut nama (indeks 0..n-1), atau null kalau tidak digrup.
+// Untuk PDF: id grup per nomor urut nama (indeks 0..n-1), atau null kalau tidak digrup.
 export function tandaGrupPdf(daftar) {
-  const peta = posisiGrup(daftar)
-  return daftar.map((d) => peta.get(d.id)?.warna ?? null)
+  return daftar.map((d) => d.grup || null)
 }
 
 // Grup boleh beranggota 1 nama (tetap diberi penanda); grup tanpa anggota otomatis hilang karena tidak ada namanya.
