@@ -73,7 +73,7 @@ function tambahGayaLot20(stylesXml, lotXml) {
   return { xml, gaya: xfs.length }
 }
 
-// Isi sel tabel print folio diratakan tengah (kiri-kanan dan atas-bawah), kecuali daftar nama dan sel "Rp." yang rata kiri. Garis KELILING tabel print folio diberi warna hijau (sama dengan bingkai header); garis dalam tetap seperti template.
+// Judul kolom print folio: latar maroon, huruf putih tebal. Isi sel tabel print folio diratakan tengah (kiri-kanan dan atas-bawah), kecuali daftar nama dan sel "Rp." yang rata kiri. Garis KELILING tabel print folio diberi warna hijau (sama dengan bingkai header); garis dalam tetap seperti template.
 // Jenis garis tidak diubah, hanya warna sisi terluar; salinan border dan gaya sel dibuat khusus sheet ini
 // supaya sheet lain tidak ikut berubah.
 const WARNA_GARIS_LEMBARAN = 'FF1B5E3A'
@@ -92,6 +92,33 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
   const rMax = Math.max(...bergaris.map((c) => c.r))
   const kiri = 'A'
   const kanan = 'L'
+  const blokFont = stylesXml.match(/<fonts count="(\d+)"([^>]*)>([\s\S]*?)<\/fonts>/)
+  const blokFill = stylesXml.match(/<fills count="(\d+)">([\s\S]*?)<\/fills>/)
+  const fonts = blokFont ? blokFont[3].match(/<font\b[^>]*?(?:\/>|>[\s\S]*?<\/font>)/g) || [] : []
+  const fills = blokFill ? blokFill[2].match(/<fill\b[^>]*?(?:\/>|>[\s\S]*?<\/fill>)/g) || [] : []
+  const fontBaru = []
+  const petaFont = new Map()
+  const fillBaru = []
+  // judul kolom (baris kedua tabel): latar maroon, huruf putih tebal
+  const JUDUL_FILL = '<fill><patternFill patternType="solid"><fgColor rgb="FF800000"/><bgColor indexed="64"/></patternFill></fill>'
+  const jadikanJudul = (x) => {
+    const fid = Number((x.match(/fontId="(\d+)"/) || [])[1])
+    if (!blokFont || !blokFill || !Number.isFinite(fid) || !fonts[fid]) return x
+    if (!petaFont.has(fid)) {
+      let f = fonts[fid].replace(/<(b|color)\b[^>]*?\/>/g, '')
+      f = f.replace(/^<font\b([^>]*?)\/>$/, '<font$1></font>').replace(/^(<font\b[^>]*?>)/, '$1<b/>')
+      f = f.replace(/(<sz\b[^>]*?\/>)/, '$1<color rgb="FFFFFFFF"/>')
+      if (!/<color/.test(f)) f = f.replace(/<\/font>$/, '<color rgb="FFFFFFFF"/></font>')
+      petaFont.set(fid, fonts.length + fontBaru.length)
+      fontBaru.push(f)
+    }
+    if (fillBaru.length === 0) fillBaru.push(JUDUL_FILL)
+    return x
+      .replace(/fontId="\d+"/, `fontId="${petaFont.get(fid)}"`)
+      .replace(/fillId="\d+"/, `fillId="${fills.length}"`)
+      .replace(/ apply(Font|Fill)="[^"]*"/g, '')
+      .replace(/<xf\b/, '<xf applyFont="1" applyFill="1"')
+  }
   const borderBaru = []
   const petaBorder = new Map()
   const xfBaru = []
@@ -124,7 +151,8 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
     // daftar nama (kolom B, E, H, K) dan sel "Rp." di kanan bawah rata kiri; selain itu rata tengah
     const kiriSaja = (['B', 'E', 'H', 'K'].includes(c.k) && c.r >= rMin + 2 && c.r <= rMax - 2) || (c.k === 'J' && c.r >= rMax - 1)
     const mode = kiriSaja ? 'left' : 'center'
-    const kunci = `${c.s}|${sisi.join(',')}|${mode}`
+    const judul = c.r === rMin + 1
+    const kunci = `${c.s}|${sisi.join(',')}|${mode}|${judul}`
     if (!petaXf.has(kunci)) {
       let x = xfs[c.s]
       if (sisi.length > 0) {
@@ -144,14 +172,16 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
         if (!/applyBorder=/.test(x)) x = x.replace(/<xf\b/, '<xf applyBorder="1"')
       }
       petaXf.set(kunci, xfs.length + xfBaru.length)
-      xfBaru.push(ratakan(x, mode))
+      xfBaru.push(ratakan(judul ? jadikanJudul(x) : x, mode))
     }
     hasil.set(`${c.k}${c.r}`, petaXf.get(kunci))
   }
   if (xfBaru.length === 0) return { styles: stylesXml, sheet: sheetXml }
-  const styles = stylesXml
+  let styles = stylesXml
     .replace(blokB[0], `<borders count="${borders.length + borderBaru.length}">${blokB[2]}${borderBaru.join('')}</borders>`)
     .replace(blokXf[0], `<cellXfs count="${xfs.length + xfBaru.length}">${blokXf[2]}${xfBaru.join('')}</cellXfs>`)
+  if (fontBaru.length > 0) styles = styles.replace(blokFont[0], `<fonts count="${fonts.length + fontBaru.length}"${blokFont[2]}>${blokFont[3]}${fontBaru.join('')}</fonts>`)
+  if (fillBaru.length > 0) styles = styles.replace(blokFill[0], `<fills count="${fills.length + 1}">${blokFill[2]}${fillBaru.join('')}</fills>`)
   const sheet = sheetXml.replace(/(<c\b[^>]*? r="([A-Z]+\d+)"[^>]*? s=")(\d+)(")/g, (u, a, ref, n, c) => (hasil.has(ref) ? a + hasil.get(ref) + c : u))
   return { styles, sheet }
 }
