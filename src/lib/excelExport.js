@@ -73,7 +73,7 @@ function tambahGayaLot20(stylesXml, lotXml) {
   return { xml, gaya: xfs.length }
 }
 
-// Garis KELILING tabel print folio diberi warna hijau (sama dengan bingkai header); garis dalam tetap seperti template.
+// Isi sel tabel print folio diratakan tengah (kiri-kanan dan atas-bawah). Garis KELILING tabel print folio diberi warna hijau (sama dengan bingkai header); garis dalam tetap seperti template.
 // Jenis garis tidak diubah, hanya warna sisi terluar; salinan border dan gaya sel dibuat khusus sheet ini
 // supaya sheet lain tidak ikut berubah.
 const WARNA_GARIS_LEMBARAN = 'FF1B5E3A'
@@ -109,27 +109,39 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
     return [c.k === kiri && 'left', noKolom(k2) >= noKolom(kanan) && 'right', c.r === rMin && 'top', r2 >= rMax && 'bottom'].filter(Boolean)
   }
   const hasil = new Map()
-  for (const c of bergaris) {
-    const sisi = sisiDari(c)
-    if (sisi.length === 0) continue
+  const tengahkan = (x) => {
+    const lama = (x.match(/<alignment\b([^>]*?)\/>/) || [])[1] || ''
+    const jaga = ['wrapText', 'shrinkToFit'].map((n) => (new RegExp(`${n}="[^"]*"`).exec(lama) || [''])[0]).filter(Boolean).join(' ')
+    const al = `<alignment horizontal="center" vertical="center"${jaga ? ' ' + jaga : ''}/>`
+    let y = x.replace(/<alignment\b[^>]*?\/>/, '')
+    y = /\/>$/.test(y) ? y.replace(/\/>$/, `>${al}</xf>`) : y.replace(/^(<xf\b[^>]*?>)/, `$1${al}`)
+    if (!/applyAlignment=/.test(y)) y = y.replace(/<xf\b/, '<xf applyAlignment="1"')
+    return y
+  }
+  for (const c of sel) {
+    if (!xfs[c.s]) continue
+    const sisi = adaGaris(c.s) ? sisiDari(c) : []
     const kunci = `${c.s}|${sisi.join(',')}`
     if (!petaXf.has(kunci)) {
-      const bid = idBorder(c.s)
-      const bk = `${bid}|${sisi.join(',')}`
-      if (!petaBorder.has(bk)) {
-        let b = borders[bid]
-        for (const nm of sisi) {
-          b = b.replace(new RegExp(`<${nm}\\b([^>]*?)>[\\s\\S]*?</${nm}>`), (u, atr) =>
-            /style="/.test(atr) ? `<${nm}${atr}><color rgb="${WARNA_GARIS_LEMBARAN}"/></${nm}>` : u,
-          )
+      let x = xfs[c.s]
+      if (sisi.length > 0) {
+        const bid = idBorder(c.s)
+        const bk = `${bid}|${sisi.join(',')}`
+        if (!petaBorder.has(bk)) {
+          let bb = borders[bid]
+          for (const nm of sisi) {
+            bb = bb.replace(new RegExp(`<${nm}\\b([^>]*?)>[\\s\\S]*?</${nm}>`), (u, atr) =>
+              /style="/.test(atr) ? `<${nm}${atr}><color rgb="${WARNA_GARIS_LEMBARAN}"/></${nm}>` : u,
+            )
+          }
+          petaBorder.set(bk, borders.length + borderBaru.length)
+          borderBaru.push(bb)
         }
-        petaBorder.set(bk, borders.length + borderBaru.length)
-        borderBaru.push(b)
+        x = x.replace(/borderId="\d+"/, `borderId="${petaBorder.get(bk)}"`)
+        if (!/applyBorder=/.test(x)) x = x.replace(/<xf\b/, '<xf applyBorder="1"')
       }
-      let x = xfs[c.s].replace(/borderId="\d+"/, `borderId="${petaBorder.get(bk)}"`)
-      if (!/applyBorder=/.test(x)) x = x.replace(/<xf\b/, '<xf applyBorder="1"')
       petaXf.set(kunci, xfs.length + xfBaru.length)
-      xfBaru.push(x)
+      xfBaru.push(tengahkan(x))
     }
     hasil.set(`${c.k}${c.r}`, petaXf.get(kunci))
   }
