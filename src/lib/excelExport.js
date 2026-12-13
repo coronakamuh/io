@@ -73,8 +73,9 @@ function tambahGayaLot20(stylesXml, lotXml) {
   return { xml, gaya: xfs.length }
 }
 
-// Garis tabel print folio diberi warna hijau (sama dengan bingkai header). Garis yang sudah ada dipakai apa adanya
-// (jenis dan sisinya tidak berubah), hanya warnanya; salinan border dan gaya sel dibuat supaya sheet lain tidak ikut berubah.
+// Garis KELILING tabel print folio diberi warna hijau (sama dengan bingkai header); garis dalam tetap seperti template.
+// Jenis garis tidak diubah, hanya warna sisi terluar; salinan border dan gaya sel dibuat khusus sheet ini
+// supaya sheet lain tidak ikut berubah.
 const WARNA_GARIS_LEMBARAN = 'FF1B5E3A'
 function hijaukanGarisLembaran(stylesXml, sheetXml) {
   const blokB = stylesXml.match(/<borders count="(\d+)">([\s\S]*?)<\/borders>/)
@@ -82,32 +83,61 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
   if (!blokB || !blokXf) return { styles: stylesXml, sheet: sheetXml }
   const borders = blokB[2].match(/<border\b[^>]*?(?:\/>|>[\s\S]*?<\/border>)/g) || []
   const xfs = blokXf[2].match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g) || []
+  const idBorder = (i) => Number(((xfs[i] || '').match(/borderId="(\d+)"/) || [])[1])
+  const adaGaris = (i) => /style="/.test(borders[idBorder(i)] || '')
+  const sel = [...sheetXml.matchAll(/<c\b[^>]*? r="([A-Z]+)(\d+)"[^>]*? s="(\d+)"/g)].map((m) => ({ k: m[1], r: Number(m[2]), s: Number(m[3]) }))
+  const bergaris = sel.filter((c) => adaGaris(c.s))
+  if (bergaris.length === 0) return { styles: stylesXml, sheet: sheetXml }
+  const rMin = Math.min(...bergaris.map((c) => c.r))
+  const rMax = Math.max(...bergaris.map((c) => c.r))
+  const kiri = 'A'
+  const kanan = 'L'
   const borderBaru = []
   const petaBorder = new Map()
   const xfBaru = []
   const petaXf = new Map()
-  const dipakai = new Set([...sheetXml.matchAll(/<c\b[^>]*? s="(\d+)"/g)].map((m) => Number(m[1])))
-  for (const i of dipakai) {
-    const xf = xfs[i]
-    const bid = Number((xf && xf.match(/borderId="(\d+)"/) || [])[1])
-    if (!xf || !Number.isFinite(bid) || !borders[bid]) continue
-    if (!petaBorder.has(bid)) {
-      const b = borders[bid].replace(/<(left|right|top|bottom)\b([^>]*?)>([\s\S]*?)<\/\1>/g, (u, sisi, atr, isi) =>
-        /style="/.test(atr) ? `<${sisi}${atr}><color rgb="${WARNA_GARIS_LEMBARAN}"/></${sisi}>` : u,
-      )
-      petaBorder.set(bid, borders.length + borderBaru.length)
-      borderBaru.push(b)
+  // sel gabungan: ujung kanan dan bawahnya ditentukan oleh luas gabungan, dan gayanya dibaca dari sel kiri-atas
+  const noKolom = (h) => [...h].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0)
+  const gabungan = new Map()
+  for (const m of sheetXml.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g)) {
+    gabungan.set(`${m[1]}${m[2]}`, { k2: m[3], r2: Number(m[4]) })
+  }
+  const sisiDari = (c) => {
+    const g = gabungan.get(`${c.k}${c.r}`)
+    const k2 = g ? g.k2 : c.k
+    const r2 = g ? g.r2 : c.r
+    return [c.k === kiri && 'left', noKolom(k2) >= noKolom(kanan) && 'right', c.r === rMin && 'top', r2 >= rMax && 'bottom'].filter(Boolean)
+  }
+  const hasil = new Map()
+  for (const c of bergaris) {
+    const sisi = sisiDari(c)
+    if (sisi.length === 0) continue
+    const kunci = `${c.s}|${sisi.join(',')}`
+    if (!petaXf.has(kunci)) {
+      const bid = idBorder(c.s)
+      const bk = `${bid}|${sisi.join(',')}`
+      if (!petaBorder.has(bk)) {
+        let b = borders[bid]
+        for (const nm of sisi) {
+          b = b.replace(new RegExp(`<${nm}\\b([^>]*?)>[\\s\\S]*?</${nm}>`), (u, atr) =>
+            /style="/.test(atr) ? `<${nm}${atr}><color rgb="${WARNA_GARIS_LEMBARAN}"/></${nm}>` : u,
+          )
+        }
+        petaBorder.set(bk, borders.length + borderBaru.length)
+        borderBaru.push(b)
+      }
+      let x = xfs[c.s].replace(/borderId="\d+"/, `borderId="${petaBorder.get(bk)}"`)
+      if (!/applyBorder=/.test(x)) x = x.replace(/<xf\b/, '<xf applyBorder="1"')
+      petaXf.set(kunci, xfs.length + xfBaru.length)
+      xfBaru.push(x)
     }
-    let x = xf.replace(/borderId="\d+"/, `borderId="${petaBorder.get(bid)}"`)
-    if (!/applyBorder=/.test(x)) x = x.replace(/<xf\b/, '<xf applyBorder="1"')
-    petaXf.set(i, xfs.length + xfBaru.length)
-    xfBaru.push(x)
+    hasil.set(`${c.k}${c.r}`, petaXf.get(kunci))
   }
   if (xfBaru.length === 0) return { styles: stylesXml, sheet: sheetXml }
   const styles = stylesXml
     .replace(blokB[0], `<borders count="${borders.length + borderBaru.length}">${blokB[2]}${borderBaru.join('')}</borders>`)
     .replace(blokXf[0], `<cellXfs count="${xfs.length + xfBaru.length}">${blokXf[2]}${xfBaru.join('')}</cellXfs>`)
-  const sheet = sheetXml.replace(/(<c\b[^>]*? s=")(\d+)(")/g, (u, a, n, c) => (petaXf.has(Number(n)) ? a + petaXf.get(Number(n)) + c : u))
+  const sheet = sheetXml.replace(/(<c\b[^>]*? r="([A-Z]+\d+)"[^>]*? s=")(\d+)(")/g, (u, a, ref, n, c) => (hasil.has(ref) ? a + hasil.get(ref) + c : u))
   return { styles, sheet }
 }
 
