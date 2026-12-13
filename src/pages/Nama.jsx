@@ -276,7 +276,7 @@ export default function Nama() {
     const lepas = semuaBergrup()
     const terpilih = daftarRef.current.filter((d) => pilih.has(d.id))
     if (!lepas && terpilih.length < 1) return
-    const idBaru = idGrupBaru(daftarRef.current)
+    const idBaru = idGrupBaru()
     const baru = beriUrutan(lepas ? lepasGrup(daftarRef.current, pilih) : buatGrup(daftarRef.current, pilih, idBaru))
     setPesan('')
     tulisLog(
