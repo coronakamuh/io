@@ -452,13 +452,6 @@ async function gambarSheet(doc, zip, info, opsi) {
           hal.drawRectangle({ x: kx(ca), y: Y(ky(r + 1)), width: kx(cb + 1) - kx(ca), height: ky(r + 1) - ky(r), color: f.fill })
         }
       }
-      // 1c. print folio: sel nomor nama yang digrup diberi latar warna grup (angkanya putih dan tebal saat ditulis)
-      for (const s of sel) {
-        const hex = warnaNomorGrup(opsi, s)
-        if (!hex || tertutup.has(`${s.r},${s.c}`)) continue
-        const k = kotak(s.r, s.c, gabungDi.get(`${s.r},${s.c}`))
-        hal.drawRectangle({ x: k.x, y: Y(k.y + k.h), width: k.w, height: k.h, color: hexKeRgb(hex) })
-      }
       // 2. garis tepi
       for (const s of sel) {
         const b = s.s.border
@@ -492,6 +485,14 @@ async function gambarSheet(doc, zip, info, opsi) {
           if (b.turun) garis(b.d, k.x, k.y, k.x + k.w, k.y + k.h)
         }
       }
+      // 2b. print folio: nomor nama yang digrup ditandai garis warna grup di tepi kanan sel nomor (di atas garis tepi)
+      for (const s of sel) {
+        const hex = warnaNomorGrup(opsi, s)
+        if (!hex || tertutup.has(`${s.r},${s.c}`)) continue
+        const k = kotak(s.r, s.c, gabungDi.get(`${s.r},${s.c}`))
+        const x = k.x + k.w - 0.4
+        hal.drawLine({ start: { x, y: Y(k.y) }, end: { x, y: Y(k.y + k.h) }, thickness: 2.4 * Math.max(skala, 0.7), color: hexKeRgb(hex) })
+      }
       // 3. gambar dan bentuk
       for (const g of gambar) {
         if (g.dari.r < r1 || g.dari.r > r2 || g.dari.c < c1 || g.dari.c > c2) continue
@@ -521,7 +522,7 @@ async function gambarSheet(doc, zip, info, opsi) {
       // 4. teks
       for (const s of sel) {
         if (s.nilai === '' || tertutup.has(`${s.r},${s.c}`)) continue
-        const f = warnaNomorGrup(opsi, s) ? { ...s.s.font, b: true } : s.s.font
+        const f = s.s.font
         const font = await ambilFont(f)
         let teks
         let merah = false
@@ -566,7 +567,7 @@ async function gambarSheet(doc, zip, info, opsi) {
         if (s.s.v === 'top') yAtas = k.y + 1
         else if (s.s.v === 'center') yAtas = k.y + (k.h - total) / 2
         else yAtas = k.y + k.h - total - 1
-        const warnaTeks = warnaNomorGrup(opsi, s) ? rgb(1, 1, 1) : merah ? rgb(0.85, 0, 0) : f.warna
+        const warnaTeks = merah ? rgb(0.85, 0, 0) : f.warna
         baris.forEach((tx, i) => {
           const lw = font.widthOfTextAtSize(tx, ukuran)
           const h = s.s.h || (typeof s.nilai === 'number' ? 'right' : 'left')

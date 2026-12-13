@@ -108,6 +108,20 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
     if (i < 0) i = fillBaru.push(xml) - 1
     return fills.length + i
   }
+  // sel nomor (kolom A, D, G, J) di baris data: huruf maroon, tidak tebal
+  const jadikanNomor = (x) => {
+    const fid = Number((x.match(/fontId="(\d+)"/) || [])[1])
+    if (!blokFont || !Number.isFinite(fid) || !fonts[fid]) return x
+    const kunciF = `nomor${fid}`
+    if (!petaFont.has(kunciF)) {
+      let f = fonts[fid].replace(/<(b|color)\b[^>]*?\/>/g, '')
+      f = f.replace(/^<font\b([^>]*?)\/>$/, '<font$1></font>')
+      f = /<sz\b/.test(f) ? f.replace(/(<sz\b[^>]*?\/>)/, '$1<color rgb="FF800000"/>') : f.replace(/<\/font>$/, '<color rgb="FF800000"/></font>')
+      petaFont.set(kunciF, fonts.length + fontBaru.length)
+      fontBaru.push(f)
+    }
+    return x.replace(/fontId="\d+"/, `fontId="${petaFont.get(kunciF)}"`).replace(/ applyFont="[^"]*"/g, '').replace(/<xf\b/, '<xf applyFont="1"')
+  }
   const jadikanJudul = (x) => {
     const fid = Number((x.match(/fontId="(\d+)"/) || [])[1])
     if (!blokFont || !blokFill || !Number.isFinite(fid) || !fonts[fid]) return x
@@ -159,7 +173,8 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
     const mode = kiriSaja ? 'left' : 'center'
     const judul = c.r === rMin
     const kop = c.r === rKop
-    const kunci = `${c.s}|${sisi.join(',')}|${mode}|${judul}|${kop}`
+    const nomor = ['A', 'D', 'G', 'J'].includes(c.k) && c.r >= rMin + 1 && c.r <= rMax - 2
+    const kunci = `${c.s}|${sisi.join(',')}|${mode}|${judul}|${kop}|${nomor}`
     if (!petaXf.has(kunci)) {
       let x = xfs[c.s]
       if (kop) {
@@ -182,7 +197,7 @@ function hijaukanGarisLembaran(stylesXml, sheetXml) {
         if (!/applyBorder=/.test(x)) x = x.replace(/<xf\b/, '<xf applyBorder="1"')
       }
       petaXf.set(kunci, xfs.length + xfBaru.length)
-      xfBaru.push(ratakan(judul ? jadikanJudul(x) : x, mode))
+      xfBaru.push(ratakan(judul ? jadikanJudul(x) : nomor ? jadikanNomor(x) : x, mode))
     }
     hasil.set(`${c.k}${c.r}`, petaXf.get(kunci))
   }
