@@ -8,6 +8,7 @@ import { unduhPdfKas } from '../lib/pdfKas.js'
 import PilihTanggal from '../components/PilihTanggal.jsx'
 import KasKeluar from './KasKeluar.jsx'
 import BarisGeser from '../components/BarisGeser.jsx'
+import InputPenerima from '../components/InputPenerima.jsx'
 
 const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-sm'
 const isian =
@@ -65,15 +66,15 @@ export default function Kas({ aktif }) {
 
   // Pilihan penerima: semua nama di SUMBER; kalau nama baris ini sudah tidak ada, tetap ditampilkan.
   const pilihan = useMemo(() => {
-    if (!editor) return []
-    return editor.penerima && !nama.includes(editor.penerima) ? [editor.penerima, ...nama] : nama
-  }, [editor, nama])
+    const asal = baris.find((b) => b.id === editor?.id)?.penerima
+    return asal && !nama.includes(asal) ? [asal, ...nama] : nama
+  }, [baris, editor?.id, nama])
 
   const sudahDapat = useMemo(() => new Set(baris.filter((b) => b.id !== editor?.id).map((b) => b.penerima)), [baris, editor])
 
   const nominalAngka = editor ? Number(String(editor.nominal).replace(/\D/g, '')) : 0
   const tanggalIso = editor ? teksKeIso(editor.tanggal) : null
-  const bisaSimpan = editor && tanggalIso && editor.penerima && String(editor.nominal).trim() !== '' && !menyimpan
+  const bisaSimpan = editor && tanggalIso && pilihan.includes(editor.penerima) && String(editor.nominal).trim() !== '' && !menyimpan
 
   const simpan = async () => {
     if (!bisaSimpan) return
@@ -122,22 +123,17 @@ export default function Kas({ aktif }) {
   }
 
   const panelEditor = (
-    <div className="grid gap-3 bg-[var(--navy-soft)] p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-      <label className="block text-xs text-[var(--muted)]">
-        Penerima arisan (dari daftar nama)
-        <select
-          value={editor?.penerima || ''}
-          onChange={(e) => setEditor({ ...editor, penerima: e.target.value })}
+    <div style={{ alignItems: 'start' }} className="grid gap-3 bg-[var(--navy-soft)] p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+      <div className="block text-xs text-[var(--muted)]">
+        Penerima arisan
+        <InputPenerima
+          nilai={editor?.penerima || ''}
+          pilihan={pilihan}
+          sudahDapat={sudahDapat}
+          onUbah={(n) => setEditor((lama) => ({ ...lama, penerima: n }))}
           className={`${isian} mt-1`}
-        >
-          <option value="">Pilih penerima</option>
-          {pilihan.map((n) => (
-            <option key={n} value={n}>
-              {sudahDapat.has(n) ? `${n} (sudah dapat)` : n}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </div>
       <div className="block text-xs text-[var(--muted)]">
         Tanggal
         <PilihTanggal nilai={editor?.tanggal || ''} onUbah={(t) => setEditor({ ...editor, tanggal: t })} />
