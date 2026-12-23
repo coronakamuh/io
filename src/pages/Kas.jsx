@@ -15,7 +15,6 @@ const isian =
 export default function Kas({ aktif }) {
   const [baris, setBaris] = useState([])
   const [keluar, setKeluar] = useState([])
-  const [tab, setTab] = useState('setoran') // 'setoran' | 'keluar'
   const [nama, setNama] = useState([])
   const [memuat, setMemuat] = useState(true)
   const [gagal, setGagal] = useState('')
@@ -217,38 +216,22 @@ export default function Kas({ aktif }) {
       <div className="mb-3 grid grid-cols-3 gap-2">
         <div className="rounded-xl border border-[var(--line)] bg-emerald-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-emerald-950 dark:text-emerald-200">
           Setoran
-          <b className="mt-0.5 block text-sm tabular-nums text-slate-900 dark:text-white">Rp {formatRupiah(total)}</b>
+          <b className="mt-0.5 block text-sm tabular-nums text-slate-900 dark:text-white">Rp. {formatRupiah(total)}</b>
         </div>
         <div className="rounded-xl border border-[var(--line)] bg-rose-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-rose-950 dark:text-rose-200">
           Pengeluaran
-          <b className="mt-0.5 block text-sm tabular-nums text-slate-900 dark:text-white">Rp {formatRupiah(totalKeluar)}</b>
+          <b className="mt-0.5 block text-sm tabular-nums text-slate-900 dark:text-white">Rp. {formatRupiah(totalKeluar)}</b>
         </div>
         <div className="rounded-xl border border-[var(--line)] bg-blue-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-blue-950 dark:text-blue-200">
           Saldo
           <b className={`mt-0.5 block text-sm tabular-nums ${saldo < 0 ? 'text-red-600' : 'text-slate-900 dark:text-white'}`}>
-            Rp {saldo < 0 ? '-' : ''}{formatRupiah(Math.abs(saldo))}
+            Rp. {saldo < 0 ? '-' : ''}{formatRupiah(Math.abs(saldo))}
           </b>
         </div>
       </div>
 
-      <div className="mb-3 flex rounded-xl bg-[var(--navy-soft)] p-1 text-sm" role="tablist">
-        {[['setoran', 'Setoran'], ['keluar', 'Pengeluaran']].map(([k, t]) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={tab === k}
-            onClick={() => setTab(k)}
-            className={`flex-1 rounded-lg px-3 py-2 ${tab === k ? 'bg-[var(--card)] font-semibold text-[var(--text)] shadow-sm' : 'text-[var(--muted)]'}`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'keluar' && <KasKeluar baris={keluar} setBaris={setKeluar} memuat={memuat} setGagal={setGagal} />}
-
-      <div className={`${kartu} overflow-hidden ${tab === 'keluar' ? 'hidden' : ''}`}>
+      <h2 className="mb-2 px-1 text-sm font-semibold text-[var(--text)]">Setoran</h2>
+      <div className={`${kartu} overflow-hidden`}>
         {memuat ? (
           <div className="flex items-center justify-center gap-2 p-8 text-sm text-[var(--muted)]">
             <Loader2 size={16} className="animate-spin" /> Memuat…
@@ -274,7 +257,7 @@ export default function Kas({ aktif }) {
                     <td className="px-2 text-center tabular-nums text-[var(--muted)]">{i + 1}</td>
                     <td className="px-2 font-medium">{b.penerima}</td>
                     <td className="px-2 text-right tabular-nums">{formatTanggal(b.tanggal)}</td>
-                    <td className="px-2 text-right tabular-nums">{formatRupiah(b.nominal)}</td>
+                    <td className="px-2 text-right tabular-nums">Rp. {formatRupiah(b.nominal)}</td>
                   </tr>
                   {editor?.id === b.id && (
                     <tr>
@@ -311,12 +294,15 @@ export default function Kas({ aktif }) {
                 <td className="h-11" />
                 <td className="px-2">Total kas</td>
                 <td />
-                <td className="px-2 text-right tabular-nums">{formatRupiah(total)}</td>
+                <td className="px-2 text-right tabular-nums">Rp. {formatRupiah(total)}</td>
               </tr>
             </tfoot>
           </table>
         )}
       </div>
+
+      <h2 className="mb-2 mt-5 px-1 text-sm font-semibold text-[var(--text)]">Pengeluaran</h2>
+      <KasKeluar baris={keluar} setBaris={setKeluar} memuat={memuat} setGagal={setGagal} />
     </div>
   )
 }

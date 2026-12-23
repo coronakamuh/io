@@ -49,8 +49,8 @@ export default function PilihTanggal({ nilai, onUbah }) {
     setBuka(false)
   }
   const sekarang = hariIni()
-  const tombolPanah = 'grid h-8 w-8 place-items-center rounded-lg hover:bg-[var(--navy-soft)]'
-  const selek = 'rounded-lg border border-[var(--line)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--text)] outline-none'
+  const tombolPanah = 'panah-kal'
+  const selek = 'select-kal'
   const tahunMin = Math.min(2020, tahun)
   const tahunMaks = Math.max(new Date().getFullYear() + 5, tahun)
 

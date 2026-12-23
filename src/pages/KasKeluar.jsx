@@ -164,7 +164,7 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
                   <td className="px-2 text-center tabular-nums text-[var(--muted)]">{i + 1}</td>
                   <td className="px-2 font-medium">{b.keterangan}</td>
                   <td className="px-2 text-right tabular-nums">{formatTanggal(b.tanggal)}</td>
-                  <td className="px-2 text-right tabular-nums">{formatRupiah(b.nominal)}</td>
+                  <td className="px-2 text-right tabular-nums">Rp. {formatRupiah(b.nominal)}</td>
                 </tr>
                 {editor?.id === b.id && (
                   <tr>
@@ -201,7 +201,7 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
               <td className="h-11" />
               <td className="px-2">Total pengeluaran</td>
               <td />
-              <td className="px-2 text-right tabular-nums">{formatRupiah(total)}</td>
+              <td className="px-2 text-right tabular-nums">Rp. {formatRupiah(total)}</td>
             </tr>
           </tfoot>
         </table>

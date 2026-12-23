@@ -99,3 +99,8 @@ body {
 
 /* ---- Daftar zebra ---- */
 .zebra > :nth-child(even):not([class*="bg-"]) { background: rgba(0, 0, 0, 0.045); }
+
+/* ---- Kalender pemilih tanggal ---- */
+.panah-kal { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--bg); color: var(--text); box-shadow: var(--neo-out-kecil); }
+.panah-kal:active { box-shadow: var(--neo-in); }
+.neo select.select-kal { padding: 6px 8px; border-radius: 12px; font-size: 0.875rem; background: var(--bg) !important; box-shadow: var(--neo-in) !important; }
