@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, Loader2, FileText, Check, X, Trash2 } from 'lucide-react'
 import { ambilNama } from '../lib/namaApi.js'
 import {
-  ambilKas, ambilKeluar, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, rapikanKetikTanggal, teksKeIso,
+  ambilKas, ambilKeluar, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, teksKeIso,
 } from '../lib/kasApi.js'
 import { unduhPdfKas } from '../lib/pdfKas.js'
+import PilihTanggal from '../components/PilihTanggal.jsx'
 import KasKeluar from './KasKeluar.jsx'
 
 const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-sm'
@@ -137,19 +138,10 @@ export default function Kas({ aktif }) {
           ))}
         </select>
       </label>
-      <label className="block text-xs text-[var(--muted)]">
+      <div className="block text-xs text-[var(--muted)]">
         Tanggal
-        <input
-          type="text"
-          inputMode="numeric"
-          placeholder="dd/mm/yyyy"
-          maxLength={10}
-          value={editor?.tanggal || ''}
-          onChange={(e) => setEditor({ ...editor, tanggal: rapikanKetikTanggal(e.target.value) })}
-          className={`${isian} mt-1 ${editor?.tanggal && !tanggalIso ? 'border-red-400' : ''}`}
-        />
-        {editor?.tanggal && !tanggalIso && <span className="text-red-600">Tulis tanggal lengkap, contoh 05/10/2026</span>}
-      </label>
+        <PilihTanggal nilai={editor?.tanggal || ''} onUbah={(t) => setEditor({ ...editor, tanggal: t })} />
+      </div>
       <label className="block text-xs text-[var(--muted)]">
         Nominal (Rp)
         <input
