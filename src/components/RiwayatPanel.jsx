@@ -16,7 +16,7 @@ const FILTER = ['semua', 'tambah', 'ubah', 'hapus', 'pindah']
 const tanggal = (iso) => {
   const t = new Date(iso)
   const p = (x) => String(x).padStart(2, '0')
-  return `${p(t.getDate())}/${p(t.getMonth() + 1)}/${t.getFullYear()}`
+  return `${p(t.getDate())}-${p(t.getMonth() + 1)}-${t.getFullYear()}`
 }
 const jam = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
