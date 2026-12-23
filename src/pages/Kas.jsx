@@ -7,6 +7,7 @@ import {
 import { unduhPdfKas } from '../lib/pdfKas.js'
 import PilihTanggal from '../components/PilihTanggal.jsx'
 import KasKeluar from './KasKeluar.jsx'
+import BarisGeser from '../components/BarisGeser.jsx'
 
 const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-sm'
 const isian =
@@ -266,18 +267,14 @@ export default function Kas({ aktif }) {
                     <td className="px-2 text-right tabular-nums">{formatTanggal(b.tanggal)}</td>
                     <td className="px-2 text-right tabular-nums">Rp. {formatRupiah(b.nominal)}</td>
                   </tr>
-                  {editor?.id === b.id && (
-                    <tr>
-                      <td colSpan={4} className="p-0">{panelEditor}</td>
-                    </tr>
-                  )}
+                  <BarisGeser buka={editor?.id === b.id} kolom={4}>
+                    {panelEditor}
+                  </BarisGeser>
                 </FragmenBaris>
               ))}
-              {editor && !editor.id && (
-                <tr>
-                  <td colSpan={4} className="border-t border-[var(--line)] p-0">{panelEditor}</td>
-                </tr>
-              )}
+              <BarisGeser buka={Boolean(editor && !editor.id)} kolom={4} className="border-t border-[var(--line)]">
+                {panelEditor}
+              </BarisGeser>
               <tr className="border-t border-[var(--line)]">
                 <td className="px-2 py-2 text-center">
                   <button
