@@ -26,22 +26,18 @@ export default function InputPenerima({ nilai, pilihan, sudahDapat, onUbah, clas
         placeholder="Ketik nama"
         value={nilai}
         onChange={(e) => ketik(e.target.value)}
-        onFocus={(e) => {
-          e.target.select()
-          setBuka(true)
-        }}
-        onClick={() => setBuka(true)}
+        onFocus={(e) => e.target.select()}
         onBlur={() => setBuka(false)}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setBuka(false)
-          if (e.key === 'Enter' && buka && saran.length) {
+          if (e.key === 'Enter' && buka && cari && saran.length) {
             e.preventDefault()
             pilih(saran.includes(nilai) ? nilai : saran[0])
           }
         }}
         className={className}
       />
-      {buka && (
+      {buka && cari && (
         <ul className="mt-2 max-h-48 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--card)] text-sm text-[var(--text)]">
           {saran.map((n) => (
             <li key={n}>
