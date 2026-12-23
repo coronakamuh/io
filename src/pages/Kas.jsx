@@ -122,8 +122,8 @@ export default function Kas({ aktif }) {
     }
   }
 
-  const panelEditor = (
-    <div style={{ alignItems: 'start' }} className="grid gap-3 bg-[var(--navy-soft)] p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+  const panelEditor = (gelap) => (
+    <div style={{ alignItems: 'start' }} className={`grid gap-3 ${gelap ? 'bg-black/[0.045]' : 'bg-white'} p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3`}>
       <div className="block text-xs text-[var(--muted)]">
         Penerima arisan
         <InputPenerima
@@ -264,12 +264,12 @@ export default function Kas({ aktif }) {
                     <td className="whitespace-nowrap px-2 text-right tabular-nums">Rp. {formatRupiah(b.nominal)}</td>
                   </tr>
                   <BarisGeser buka={editor?.id === b.id} kolom={4}>
-                    {panelEditor}
+                    {panelEditor(i % 2 === 1)}
                   </BarisGeser>
                 </FragmenBaris>
               ))}
               <BarisGeser buka={Boolean(editor && !editor.id)} kolom={4} className="border-t border-[var(--line)]">
-                {panelEditor}
+                {panelEditor(baris.length % 2 === 1)}
               </BarisGeser>
               <tr className="border-t border-[var(--line)]">
                 <td className="px-2 py-2 text-center">

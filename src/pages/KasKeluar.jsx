@@ -69,8 +69,8 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
     }
   }
 
-  const panelEditor = (
-    <div className="grid gap-3 bg-[var(--navy-soft)] p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+  const panelEditor = (gelap) => (
+    <div className={`grid gap-3 ${gelap ? 'bg-black/[0.045]' : 'bg-white'} p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3`}>
       <label className="block text-xs text-[var(--muted)]">
         Keterangan
         <input
@@ -168,12 +168,12 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
                   <td className="whitespace-nowrap px-2 text-right tabular-nums">Rp. {formatRupiah(b.nominal)}</td>
                 </tr>
                 <BarisGeser buka={editor?.id === b.id} kolom={4}>
-                  {panelEditor}
+                  {panelEditor(i % 2 === 1)}
                 </BarisGeser>
               </Fragmen>
             ))}
             <BarisGeser buka={Boolean(editor && !editor.id)} kolom={4} className="border-t border-[var(--line)]">
-              {panelEditor}
+              {panelEditor(baris.length % 2 === 1)}
             </BarisGeser>
             <tr className="border-t border-[var(--line)]">
               <td className="px-2 py-2 text-center">
