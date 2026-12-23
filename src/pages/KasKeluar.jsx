@@ -5,6 +5,7 @@ import {
 } from '../lib/kasApi.js'
 
 import PilihTanggal from '../components/PilihTanggal.jsx'
+import BarisGeser from '../components/BarisGeser.jsx'
 const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-sm'
 const isian =
   'w-full rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 py-2.5 text-sm text-[var(--text)] outline-none focus:border-[var(--navy)]'
@@ -166,18 +167,14 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
                   <td className="px-2 text-right tabular-nums">{formatTanggal(b.tanggal)}</td>
                   <td className="px-2 text-right tabular-nums">Rp. {formatRupiah(b.nominal)}</td>
                 </tr>
-                {editor?.id === b.id && (
-                  <tr>
-                    <td colSpan={4} className="p-0">{panelEditor}</td>
-                  </tr>
-                )}
+                <BarisGeser buka={editor?.id === b.id} kolom={4}>
+                  {panelEditor}
+                </BarisGeser>
               </Fragmen>
             ))}
-            {editor && !editor.id && (
-              <tr>
-                <td colSpan={4} className="border-t border-[var(--line)] p-0">{panelEditor}</td>
-              </tr>
-            )}
+            <BarisGeser buka={Boolean(editor && !editor.id)} kolom={4} className="border-t border-[var(--line)]">
+              {panelEditor}
+            </BarisGeser>
             <tr className="border-t border-[var(--line)]">
               <td className="px-2 py-2 text-center">
                 <button
