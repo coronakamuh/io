@@ -18,7 +18,7 @@ export default function Kas({ aktif }) {
   const [nama, setNama] = useState([])
   const [memuat, setMemuat] = useState(true)
   const [gagal, setGagal] = useState('')
-  const [editor, setEditor] = useState(null) // { id|null, tanggal (dd/mm/yyyy), penerima, nominal }
+  const [editor, setEditor] = useState(null) // { id|null, tanggal (dd-mm-yyyy), penerima, nominal }
   const [yakinHapus, setYakinHapus] = useState(false)
   const [menyimpan, setMenyimpan] = useState(false)
   const [mengunduh, setMengunduh] = useState(false)
