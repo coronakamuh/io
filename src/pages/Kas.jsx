@@ -121,7 +121,7 @@ export default function Kas({ aktif }) {
   }
 
   const panelEditor = (
-    <div className="grid gap-3 bg-[var(--navy-soft)] p-3 sm:grid-cols-3">
+    <div className="grid gap-3 bg-[var(--navy-soft)] p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
       <label className="block text-xs text-[var(--muted)]">
         Penerima arisan (dari daftar nama)
         <select
@@ -194,7 +194,7 @@ export default function Kas({ aktif }) {
   )
 
   return (
-    <div className="mx-auto max-w-5xl px-3 py-4 sm:px-6">
+    <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6">
       <div className="mb-3 flex items-center gap-2">
         <div className="min-w-0 flex-1 leading-tight">
           <h2 className="text-lg font-bold text-[var(--text)]">Kas</h2>
@@ -230,6 +230,8 @@ export default function Kas({ aktif }) {
         </div>
       </div>
 
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <section>
       <h2 className="mb-2 px-1 text-sm font-semibold text-[var(--text)]">Setoran</h2>
       <div className={`${kartu} overflow-hidden`}>
         {memuat ? (
@@ -300,9 +302,13 @@ export default function Kas({ aktif }) {
           </table>
         )}
       </div>
+      </section>
 
-      <h2 className="mb-2 mt-5 px-1 text-sm font-semibold text-[var(--text)]">Pengeluaran</h2>
+      <section>
+      <h2 className="mb-2 px-1 text-sm font-semibold text-[var(--text)]">Pengeluaran</h2>
       <KasKeluar baris={keluar} setBaris={setKeluar} memuat={memuat} setGagal={setGagal} />
+      </section>
+      </div>
     </div>
   )
 }

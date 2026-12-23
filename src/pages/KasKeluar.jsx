@@ -69,7 +69,7 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
   }
 
   const panelEditor = (
-    <div className="grid gap-3 bg-[var(--navy-soft)] p-3 sm:grid-cols-3">
+    <div className="grid gap-3 bg-[var(--navy-soft)] p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
       <label className="block text-xs text-[var(--muted)]">
         Keterangan
         <input
