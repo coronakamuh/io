@@ -7,7 +7,7 @@ import MenuLainnya from './components/MenuLainnya.jsx'
 import RiwayatPanel from './components/RiwayatPanel.jsx'
 import { useTema } from './lib/theme.js'
 
-const VERSI = 'v2.25'
+const VERSI = 'v2.26'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },
@@ -46,12 +46,13 @@ export default function App() {
             </button>
           )
         })}
+        <span className="ml-auto self-center text-[11px] font-medium text-[var(--muted)]">{VERSI}</span>
         <button
           type="button"
           onClick={() => setMenu(true)}
           aria-label="Menu lainnya"
           aria-haspopup="menu"
-          className="ml-auto flex h-[34px] w-10 items-center justify-center text-[var(--muted)] hover:text-[var(--text)]"
+          className="flex h-[34px] w-10 items-center justify-center text-[var(--muted)] hover:text-[var(--text)]"
         >
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
             <circle cx="5" cy="12" r="1.7" />
