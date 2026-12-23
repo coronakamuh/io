@@ -110,7 +110,8 @@ body {
 .butir-tab { font-size: 15px; }
 .butir-tab.aktif { background: #fff; color: #111; font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
 .neo .butir-tab:not(:disabled):active { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
-.neo .tabel-kas { background: #fff !important; border: 1px solid rgba(0, 0, 0, 0.1) !important; box-shadow: none !important; border-radius: 16px; }
+.tabel-kas { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.1); }
+.neo .tabel-kas { background: #fff !important; border: 1px solid rgba(0, 0, 0, 0.1) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.1) !important; border-radius: 16px; }
 .tabel-kas thead tr { background: #e9edf3; color: #374151; }
 .tabel-kas thead th { font-weight: 700; }
 .tabel-kas tbody tr { border-top-color: rgba(0, 0, 0, 0.06) !important; }
