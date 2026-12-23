@@ -7,7 +7,7 @@ import MenuLainnya from './components/MenuLainnya.jsx'
 import RiwayatPanel from './components/RiwayatPanel.jsx'
 import { useTema } from './lib/theme.js'
 
-const VERSI = 'v2.38'
+const VERSI = 'v2.39'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },
@@ -25,6 +25,8 @@ export default function App() {
     <div className="min-h-screen">
       {/* Header halaman Nama menempel di bawah bilah tab (tinggi 3rem). */}
       <style>{'.tab-nama header.sticky{top:3rem}'}</style>
+      {/* Batang gulir halaman disembunyikan; halaman tetap bisa digulir. */}
+      <style>{'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}'}</style>
       <div role="tablist" className="bilah-tab sticky top-0 z-30 flex h-12 items-center bg-[var(--bg)] px-2.5">
         <div className="wadah-tab">
         {TAB.map(({ id, label, Ikon }) => {
