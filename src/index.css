@@ -162,3 +162,15 @@ body {
   .judul-tabel svg { display: block; }
   .sec-kas .tabel-kas { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
 }
+
+/* ---- Isian di panel editor Kas: border tipis, latar mengikuti baris ---- */
+.neo .panel-edit input,
+.neo .panel-edit .kotak-pilih {
+  background: transparent !important;
+  border: 1px solid rgba(0, 0, 0, 0.16) !important;
+  box-shadow: none !important;
+  border-radius: 10px;
+}
+.neo .panel-edit input:focus,
+.neo .panel-edit .kotak-pilih:focus-visible,
+.neo .panel-edit .kotak-pilih[aria-expanded="true"] { border-color: #6b7280 !important; outline: none; }

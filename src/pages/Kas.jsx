@@ -123,7 +123,7 @@ export default function Kas({ aktif }) {
   }
 
   const panelEditor = (gelap) => (
-    <div style={{ alignItems: 'start' }} className={`grid gap-3 ${gelap ? 'bg-black/[0.045]' : 'bg-white'} p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3`}>
+    <div style={{ alignItems: 'start' }} className={`panel-edit grid gap-3 ${gelap ? 'bg-black/[0.045]' : 'bg-white'} p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3`}>
       <div className="block text-xs text-[var(--muted)]">
         Penerima arisan
         <InputPenerima

@@ -70,7 +70,7 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
   }
 
   const panelEditor = (gelap) => (
-    <div className={`grid gap-3 ${gelap ? 'bg-black/[0.045]' : 'bg-white'} p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3`}>
+    <div className={`panel-edit grid gap-3 ${gelap ? 'bg-black/[0.045]' : 'bg-white'} p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3`}>
       <label className="block text-xs text-[var(--muted)]">
         Keterangan
         <input
