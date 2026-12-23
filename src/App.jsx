@@ -7,7 +7,7 @@ import MenuLainnya from './components/MenuLainnya.jsx'
 import RiwayatPanel from './components/RiwayatPanel.jsx'
 import { useTema } from './lib/theme.js'
 
-const VERSI = 'v2.30'
+const VERSI = 'v2.31'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },
@@ -38,13 +38,13 @@ export default function App() {
                 onClick={() => setTab(id)}
                 className={`butir-tab ${aktif ? 'aktif' : ''}`}
               >
-                <Ikon size={16} />
+                <Ikon size={15} />
                 {label}
               </button>
             )
           })}
         </div>
-        <span className="ml-auto self-center text-[11px] font-medium text-[var(--muted)]">{VERSI}</span>
+        <span className="ml-auto mr-1 self-center rounded-full bg-black/5 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--muted)]">{VERSI}</span>
         <button
           type="button"
           onClick={() => setMenu(true)}

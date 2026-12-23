@@ -138,7 +138,7 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
   )
 
   return (
-    <div className={`${kartu} overflow-hidden`}>
+    <div className={`${kartu} tabel-kas overflow-hidden`}>
       {memuat ? (
         <div className="flex items-center justify-center gap-2 p-8 text-sm text-[var(--muted)]">
           <Loader2 size={16} className="animate-spin" /> Memuat…
@@ -158,7 +158,7 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
               <Fragmen key={b.id}>
                 <tr
                   onClick={() => bukaUbah(b)}
-                  className={`h-11 cursor-pointer border-t border-[var(--line)] hover:bg-[var(--navy-soft)] ${i % 2 ? 'bg-black/[0.045]' : ''}`}
+                  className={`h-10 cursor-pointer border-t border-[var(--line)] hover:bg-[var(--navy-soft)] ${i % 2 ? 'bg-black/[0.045]' : ''}`}
                   title="Ketuk untuk mengubah"
                 >
                   <td className="px-2 text-center tabular-nums text-[var(--muted)]">{i + 1}</td>
@@ -192,13 +192,13 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
                 </button>
               </td>
               <td colSpan={3} className="px-2 text-xs text-[var(--muted)]">
-                {baris.length === 0 ? 'Belum ada pengeluaran. Ketuk + untuk menambah.' : 'Ketuk baris untuk mengubah atau menghapus.'}
+                {baris.length === 0 ? 'Belum ada pengeluaran.' : 'Ketuk baris untuk mengubah atau menghapus.'}
               </td>
             </tr>
           </tbody>
           <tfoot>
             <tr className="border-t border-[var(--line)] bg-[var(--navy-soft)] font-bold">
-              <td className="h-11" />
+              <td className="h-10" />
               <td className="px-2">Total pengeluaran</td>
               <td />
               <td className="px-2 text-right tabular-nums">Rp. {formatRupiah(total)}</td>

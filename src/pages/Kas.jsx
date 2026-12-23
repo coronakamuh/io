@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Loader2, FileText, Check, X, Trash2 } from 'lucide-react'
+import { Plus, Loader2, FileText, Check, X, Trash2, TrendingUp, TrendingDown, Wallet } from 'lucide-react'
 import { ambilNama } from '../lib/namaApi.js'
 import {
   ambilKas, ambilKeluar, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, teksKeIso,
@@ -215,15 +215,15 @@ export default function Kas({ aktif }) {
 
       <div className="mb-3 grid grid-cols-3 gap-2">
         <div className="rounded-xl border border-[var(--line)] bg-emerald-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-emerald-950 dark:text-emerald-200">
-          Setoran
+          <span className="flex items-center gap-1"><TrendingUp size={13} className="text-emerald-600" /> Setoran</span>
           <b className="mt-0.5 block text-sm tabular-nums text-slate-900 dark:text-white">Rp. {formatRupiah(total)}</b>
         </div>
         <div className="rounded-xl border border-[var(--line)] bg-rose-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-rose-950 dark:text-rose-200">
-          Pengeluaran
+          <span className="flex items-center gap-1"><TrendingDown size={13} className="text-rose-600" /> Pengeluaran</span>
           <b className="mt-0.5 block text-sm tabular-nums text-slate-900 dark:text-white">Rp. {formatRupiah(totalKeluar)}</b>
         </div>
         <div className="rounded-xl border border-[var(--line)] bg-blue-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-blue-950 dark:text-blue-200">
-          Saldo
+          <span className="flex items-center gap-1"><Wallet size={13} className="text-blue-600" /> Saldo</span>
           <b className={`mt-0.5 block text-sm tabular-nums ${saldo < 0 ? 'text-red-600' : 'text-slate-900 dark:text-white'}`}>
             Rp. {saldo < 0 ? '-' : ''}{formatRupiah(Math.abs(saldo))}
           </b>
@@ -233,7 +233,7 @@ export default function Kas({ aktif }) {
       <div className="grid items-start gap-5 lg:grid-cols-2">
       <section>
       <h2 className="mb-2 px-1 text-sm font-semibold text-[var(--text)]">Setoran</h2>
-      <div className={`${kartu} overflow-hidden`}>
+      <div className={`${kartu} tabel-kas overflow-hidden`}>
         {memuat ? (
           <div className="flex items-center justify-center gap-2 p-8 text-sm text-[var(--muted)]">
             <Loader2 size={16} className="animate-spin" /> Memuat…
@@ -253,7 +253,7 @@ export default function Kas({ aktif }) {
                 <FragmenBaris key={b.id}>
                   <tr
                     onClick={() => bukaUbah(b)}
-                    className={`h-11 cursor-pointer border-t border-[var(--line)] hover:bg-[var(--navy-soft)] ${i % 2 ? 'bg-black/[0.045]' : ''}`}
+                    className={`h-10 cursor-pointer border-t border-[var(--line)] hover:bg-[var(--navy-soft)] ${i % 2 ? 'bg-black/[0.045]' : ''}`}
                     title="Ketuk untuk mengubah"
                   >
                     <td className="px-2 text-center tabular-nums text-[var(--muted)]">{i + 1}</td>
@@ -293,7 +293,7 @@ export default function Kas({ aktif }) {
             </tbody>
             <tfoot>
               <tr className="border-t border-[var(--line)] bg-[var(--navy-soft)] font-bold">
-                <td className="h-11" />
+                <td className="h-10" />
                 <td className="px-2">Total kas</td>
                 <td />
                 <td className="px-2 text-right tabular-nums">Rp. {formatRupiah(total)}</td>
