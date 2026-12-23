@@ -137,13 +137,15 @@ body {
 .neo .kotak-pilih { background: var(--bg) !important; border-color: transparent !important; box-shadow: var(--neo-in) !important; }
 .neo .kotak-pilih.ringkas { height: 34px; padding: 0 8px; font-size: 13px; }
 
-/* ---- Kotak melayang (kalender, daftar pilihan) ---- */
-.menu-pop { background: #fff; color: var(--text); border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 14px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18); }
+/* ---- Kotak melayang (kalender, daftar pilihan): mengikuti tema neo ---- */
+.menu-pop { background: var(--bg); color: var(--text); border: 0; border-radius: 16px; box-shadow: var(--neo-out); }
 .opsi-pop { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; font-size: 14px; background: transparent; }
-.opsi-pop:hover { background: #eef2f7; }
-.opsi-pop.aktif { background: #e0ecff; font-weight: 600; }
+.opsi-pop:hover { background: rgba(0, 0, 0, 0.06); }
+.opsi-pop.aktif { font-weight: 700; box-shadow: var(--neo-in); }
 .neo .menu-pop button { box-shadow: none; }
-.neo .menu-pop input { box-shadow: none !important; background: transparent !important; }
+.neo .menu-pop input { box-shadow: var(--neo-in) !important; background: var(--bg) !important; }
+.neo .menu-pop .panah-kal { box-shadow: var(--neo-out-kecil); }
+.neo .menu-pop .panah-kal:active { box-shadow: var(--neo-in); }
 
 /* Teks panjang di sel tabel: tetap satu baris, ujung kanan memudar */
 .teks-pudar { white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }

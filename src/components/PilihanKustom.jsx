@@ -37,8 +37,8 @@ export default function PilihanKustom({ nilai, opsi, onUbah, placeholder = 'Pili
       </button>
       <Pop jangkar={tombol} buka={buka} onTutup={() => setBuka(false)} lebar={lebar} label={placeholder}>
         {cari && (
-          <div className="sticky top-0 border-b border-black/10 bg-white p-2">
-            <div className="flex items-center gap-2 rounded-lg border border-black/15 px-2.5">
+          <div className="sticky top-0 bg-[var(--bg)] p-2">
+            <div className="flex items-center gap-2 rounded-lg px-2.5">
               <Search size={14} className="text-[var(--muted)]" />
               <input
                 autoFocus
