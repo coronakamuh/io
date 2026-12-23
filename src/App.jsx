@@ -7,7 +7,7 @@ import MenuLainnya from './components/MenuLainnya.jsx'
 import RiwayatPanel from './components/RiwayatPanel.jsx'
 import { useTema } from './lib/theme.js'
 
-const VERSI = 'v2.26'
+const VERSI = 'v2.27'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },
@@ -23,29 +23,27 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      {/* Header halaman Nama menempel di bawah bilah tab (tinggi 2,5rem). */}
-      <style>{'.tab-nama header.sticky{top:2.5rem}'}</style>
-      <div role="tablist" className="sticky top-0 z-30 flex h-10 items-end gap-0.5 bg-[var(--navy-soft)] px-2 pt-1.5">
+      {/* Header halaman Nama menempel di bawah bilah tab (tinggi 3rem). */}
+      <style>{'.tab-nama header.sticky{top:3rem}'}</style>
+      <div role="tablist" className="bilah-tab sticky top-0 z-30 flex h-12 items-center bg-[var(--bg)] px-2.5">
+        <div className="wadah-tab">
         {TAB.map(({ id, label, Ikon }) => {
-          const aktif = tab === id
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={aktif}
-              onClick={() => setTab(id)}
-              className={`flex items-center gap-1.5 rounded-t-xl px-3.5 text-sm ${
-                aktif
-                  ? 'h-[34px] bg-[var(--bg)] font-bold text-[var(--navy)]'
-                  : 'h-[30px] bg-[var(--card)]/40 font-medium text-[var(--muted)] hover:bg-[var(--card)]/70'
-              }`}
-            >
-              <Ikon size={16} />
-              {label}
-            </button>
-          )
-        })}
+            const aktif = tab === id
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={aktif}
+                onClick={() => setTab(id)}
+                className={`butir-tab ${aktif ? 'aktif' : ''}`}
+              >
+                <Ikon size={16} />
+                {label}
+              </button>
+            )
+          })}
+        </div>
         <span className="ml-auto self-center text-[11px] font-medium text-[var(--muted)]">{VERSI}</span>
         <button
           type="button"

@@ -73,7 +73,7 @@ export default function Unduh({ aktif }) {
   const sibuk = sedang !== null || memuat
 
   const baris = (kunci, Ikon, judul, ket, kerja, { mati = false, utama = false } = {}) => (
-    <div key={kunci} className="flex items-center gap-3 border-b border-[var(--line)] px-3.5 py-3 last:border-b-0">
+    <div key={kunci} className="flex items-center gap-3 border-b border-[var(--line)] px-3.5 py-3 last:border-b-0 [&:nth-child(even)]:bg-black/[0.045]">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--navy-soft)] text-[var(--navy)]">
         <Ikon size={20} />
       </div>

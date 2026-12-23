@@ -602,7 +602,10 @@ export default function Nama() {
                 className="grid grid-flow-col grid-cols-2 [grid-template-rows:repeat(var(--b2),auto)] sm:grid-cols-3 sm:[grid-template-rows:repeat(var(--b3),auto)]"
                 style={{ '--b2': Math.ceil(tampil.length / 2), '--b3': Math.ceil(tampil.length / 3) }}
               >
-                {tampil.map((d) => {
+                {tampil.map((d, ix) => {
+                  const b2 = Math.ceil(tampil.length / 2), b3 = Math.ceil(tampil.length / 3)
+                  const zebra = (ix % b2) % 2 ? 'max-sm:bg-black/[0.045] ' : ''
+                  const zebra3 = (ix % b3) % 2 ? 'sm:bg-black/[0.045] ' : ''
                   const no = daftar.indexOf(d) + 1
                   return editId === d.id ? (
                     <li key={d.id} id={`nama-${d.id}`} className="border-b border-[var(--line)] bg-[var(--navy-soft)] px-2 py-1.5">
@@ -636,7 +639,7 @@ export default function Nama() {
                     <li
                       key={d.id}
                       id={`nama-${d.id}`}
-                      className={'scroll-mt-16 flex items-center border-b border-[var(--line)] ' + (pilih.has(d.id) ? 'bg-[var(--navy-soft)]' : '')}
+                      className={'scroll-mt-16 flex items-center border-b border-[var(--line)] ' + (pilih.has(d.id) ? 'bg-[var(--navy-soft)]' : zebra + zebra3)}
                       style={gayaGrup(petaGrup.get(d.id))}
                     >
                       <label className="flex shrink-0 cursor-pointer items-center gap-1 py-1.5 pl-2 pr-1" title="Pilih untuk digeser">
