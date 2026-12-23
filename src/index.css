@@ -147,3 +147,16 @@ body {
 
 /* Teks panjang di sel tabel: tetap satu baris, ujung kanan memudar */
 .teks-pudar { white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+
+/* ---- Judul tabel Setoran / Pengeluaran ---- */
+.judul-masuk { --aksen: #2eb872; --pastel: #e3f6ec; --tua: #166534; }
+.judul-keluar { --aksen: #ef4b4b; --pastel: #fde8e8; --tua: #991b1b; }
+.judul-tabel { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 1px 4px 1px 10px; border-left: 4px solid var(--aksen); font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.6; }
+.judul-tabel svg { display: none; color: var(--aksen); }
+.judul-tabel .tot { margin-left: auto; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tua); }
+/* Layar lebar: judul jadi pita pastel yang menyatu dengan tabel */
+@media (min-width: 1024px) {
+  .judul-tabel { margin: 0; padding: 10px 14px; border: 1px solid rgba(0, 0, 0, 0.1); border-bottom: 0; background: var(--pastel); border-radius: 16px 16px 0 0; font-size: 15px; }
+  .judul-tabel svg { display: block; }
+  .sec-kas .tabel-kas { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+}

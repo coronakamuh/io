@@ -233,8 +233,8 @@ export default function Kas({ aktif }) {
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
-      <section>
-      <h2 className="mb-2 px-1 text-sm font-semibold text-[var(--text)]">Setoran</h2>
+      <section className="sec-kas">
+      <h2 className="judul-tabel judul-masuk"><TrendingUp size={16} /> Setoran <span className="tot">Rp. {formatRupiah(total)}</span></h2>
       <div className={`${kartu} tabel-kas overflow-hidden`}>
         {memuat ? (
           <div className="flex items-center justify-center gap-2 p-8 text-sm text-[var(--muted)]">
@@ -302,8 +302,8 @@ export default function Kas({ aktif }) {
       </div>
       </section>
 
-      <section>
-      <h2 className="mb-2 px-1 text-sm font-semibold text-[var(--text)]">Pengeluaran</h2>
+      <section className="sec-kas">
+      <h2 className="judul-tabel judul-keluar"><TrendingDown size={16} /> Pengeluaran <span className="tot">Rp. {formatRupiah(totalKeluar)}</span></h2>
       <KasKeluar baris={keluar} setBaris={setKeluar} memuat={memuat} setGagal={setGagal} />
       </section>
       </div>
