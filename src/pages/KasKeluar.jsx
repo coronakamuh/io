@@ -163,7 +163,7 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
                   title="Ketuk untuk mengubah"
                 >
                   <td className="px-2 text-center tabular-nums text-[var(--muted)]">{i + 1}</td>
-                  <td className="px-2 font-medium">{b.keterangan}</td>
+                  <td className="w-full max-w-0 px-2 font-medium"><div className="teks-pudar">{b.keterangan}</div></td>
                   <td className="px-2 text-right tabular-nums">{formatTanggal(b.tanggal)}</td>
                   <td className="px-2 text-right tabular-nums">Rp. {formatRupiah(b.nominal)}</td>
                 </tr>

@@ -144,3 +144,6 @@ body {
 .opsi-pop.aktif { background: #e0ecff; font-weight: 600; }
 .neo .menu-pop button { box-shadow: none; }
 .neo .menu-pop input { box-shadow: none !important; background: transparent !important; }
+
+/* Teks panjang di sel tabel: tetap satu baris, ujung kanan memudar */
+.teks-pudar { white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
