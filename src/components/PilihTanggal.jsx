@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import Pop from './Pop.jsx'
+import PilihanKustom from './PilihanKustom.jsx'
 import { formatTanggal, hariIni, teksKeIso } from '../lib/kasApi.js'
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
@@ -13,23 +15,13 @@ export default function PilihTanggal({ nilai, onUbah }) {
   const awal = iso || hariIni()
   const [tahun, setTahun] = useState(Number(awal.slice(0, 4)))
   const [bulan, setBulan] = useState(Number(awal.slice(5, 7)) - 1)
-  const kotak = useRef(null)
+  const tombol = useRef(null)
 
   useEffect(() => {
     if (!buka) return
     const [y, m] = (teksKeIso(nilai || '') || hariIni()).split('-').map(Number)
     setTahun(y)
     setBulan(m - 1)
-    const klikLuar = (e) => kotak.current && !kotak.current.contains(e.target) && setBuka(false)
-    const onKey = (e) => e.key === 'Escape' && setBuka(false)
-    document.addEventListener('mousedown', klikLuar)
-    document.addEventListener('touchstart', klikLuar)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', klikLuar)
-      document.removeEventListener('touchstart', klikLuar)
-      window.removeEventListener('keydown', onKey)
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buka])
 
@@ -55,42 +47,31 @@ export default function PilihTanggal({ nilai, onUbah }) {
   const tahunMaks = Math.max(new Date().getFullYear() + 5, tahun)
 
   return (
-    <div ref={kotak} className="relative mt-1">
+    <div className="mt-1">
       <button
+        ref={tombol}
         type="button"
         onClick={() => setBuka((b) => !b)}
         aria-haspopup="dialog"
         aria-expanded={buka}
-        className="flex w-full items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 py-2.5 text-left text-sm text-[var(--text)] outline-none focus:border-[var(--navy)]"
+        className="kotak-pilih"
       >
-        <span className={iso ? '' : 'text-[var(--muted)]'}>{iso ? nilai : 'Pilih tanggal'}</span>
+        <span className={`flex-1 text-left ${iso ? '' : 'text-[var(--muted)]'}`}>{iso ? nilai : 'Pilih tanggal'}</span>
         <CalendarDays size={16} className="text-[var(--muted)]" />
       </button>
-      {buka && (
-        <div
-          role="dialog"
-          aria-label="Pilih tanggal"
-          className="absolute left-0 top-full z-30 mt-1 w-[19rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3 text-[var(--text)] shadow-xl"
-        >
+      <Pop jangkar={tombol} buka={buka} onTutup={() => setBuka(false)} lebar={304} tinggiMaks={460} label="Pilih tanggal">
+        <div className="p-3">
           <div className="mb-2 flex items-center gap-1">
             <button type="button" onClick={() => geserBulan(-1)} className={tombolPanah} aria-label="Bulan sebelumnya">
               <ChevronLeft size={18} />
             </button>
             <div className="flex flex-1 justify-center gap-1">
-              <select value={bulan} onChange={(e) => setBulan(Number(e.target.value))} className={selek} aria-label="Bulan">
-                {BULAN.map((n, i) => (
-                  <option key={n} value={i}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-              <select value={tahun} onChange={(e) => setTahun(Number(e.target.value))} className={selek} aria-label="Tahun">
-                {Array.from({ length: tahunMaks - tahunMin + 1 }, (_, i) => tahunMin + i).map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
+              <div className="w-[8.5rem]">
+                <PilihanKustom ringkas nilai={bulan} opsi={BULAN.map((n, i) => ({ nilai: i, label: n }))} onUbah={setBulan} />
+              </div>
+              <div className="w-[5.5rem]">
+                <PilihanKustom ringkas nilai={tahun} opsi={Array.from({ length: tahunMaks - tahunMin + 1 }, (_, i) => ({ nilai: tahunMin + i, label: String(tahunMin + i) }))} onUbah={setTahun} />
+              </div>
             </div>
             <button type="button" onClick={() => geserBulan(1)} className={tombolPanah} aria-label="Bulan berikutnya">
               <ChevronRight size={18} />
@@ -133,7 +114,7 @@ export default function PilihTanggal({ nilai, onUbah }) {
             </button>
           </div>
         </div>
-      )}
+      </Pop>
     </div>
   )
 }
