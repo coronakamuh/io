@@ -126,3 +126,13 @@ body {
 .geser > div { min-height: 0; }
 .geser-turun { grid-template-rows: 1fr; }
 @media (prefers-reduced-motion: reduce) { .geser { transition: none; } }
+
+/* Panel ubah baris Setoran: kolom sejajar, kotak putih seragam */
+.tabel-kas .geser .grid { align-items: end; }
+.neo .tabel-kas .geser .grid select,
+.neo .tabel-kas .geser .grid input,
+.neo .tabel-kas .geser .grid button[aria-haspopup="dialog"] { height: 2.75rem; background: #fff !important; border: 1px solid #c4c9d1 !important; box-shadow: none !important; }
+.neo .tabel-kas .geser .grid select:focus,
+.neo .tabel-kas .geser .grid input:focus,
+.neo .tabel-kas .geser .grid button[aria-haspopup="dialog"]:focus-visible { border-color: #3b82f6 !important; }
+.neo .tabel-kas .geser .grid .flex-wrap button { height: 2.75rem; box-shadow: none !important; border: 1px solid rgba(0, 0, 0, 0.18) !important; }
