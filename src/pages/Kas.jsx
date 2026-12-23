@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, Loader2, FileText, Check, X, Trash2 } from 'lucide-react'
 import { ambilNama } from '../lib/namaApi.js'
 import {
-  ambilKas, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, rapikanKetikTanggal, teksKeIso,
+  ambilKas, ambilKeluar, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, rapikanKetikTanggal, teksKeIso,
 } from '../lib/kasApi.js'
 import { unduhPdfKas } from '../lib/pdfKas.js'
+import KasKeluar from './KasKeluar.jsx'
 
 const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-sm'
 const isian =
@@ -12,6 +13,8 @@ const isian =
 
 export default function Kas({ aktif }) {
   const [baris, setBaris] = useState([])
+  const [keluar, setKeluar] = useState([])
+  const [tab, setTab] = useState('setoran') // 'setoran' | 'keluar'
   const [nama, setNama] = useState([])
   const [memuat, setMemuat] = useState(true)
   const [gagal, setGagal] = useState('')
@@ -23,8 +26,9 @@ export default function Kas({ aktif }) {
   const muat = useCallback(async () => {
     setGagal('')
     try {
-      const [k, n] = await Promise.all([ambilKas(), ambilNama()])
+      const [k, n, kl] = await Promise.all([ambilKas(), ambilNama(), ambilKeluar()])
       setBaris(k)
+      setKeluar(kl)
       setNama(n.map((d) => d.nama))
     } catch (e) {
       setGagal(pesanKas(e))
@@ -39,6 +43,9 @@ export default function Kas({ aktif }) {
   }, [aktif, muat])
 
   const total = useMemo(() => baris.reduce((s, b) => s + (Number(b.nominal) || 0), 0), [baris])
+
+  const totalKeluar = useMemo(() => keluar.reduce((s, b) => s + (Number(b.nominal) || 0), 0), [keluar])
+  const saldo = total - totalKeluar
 
   const bukaBaru = () => {
     const akhir = baris.length ? baris[baris.length - 1].tanggal : null
@@ -100,7 +107,7 @@ export default function Kas({ aktif }) {
   const unduh = async () => {
     setMengunduh(true)
     try {
-      await unduhPdfKas(baris)
+      await unduhPdfKas(baris, keluar)
     } catch (e) {
       console.error(e)
       setGagal('PDF Kas gagal dibuat.')
@@ -196,12 +203,12 @@ export default function Kas({ aktif }) {
       <div className="mb-3 flex items-center gap-2">
         <div className="min-w-0 flex-1 leading-tight">
           <h2 className="text-lg font-bold text-[var(--text)]">Kas</h2>
-          <p className="text-xs text-[var(--muted)]">{baris.length} baris · Total Rp {formatRupiah(total)}</p>
+          <p className="text-xs text-[var(--muted)]">{baris.length} setoran · {keluar.length} pengeluaran</p>
         </div>
         <button
           type="button"
           onClick={unduh}
-          disabled={mengunduh || baris.length === 0}
+          disabled={mengunduh || (baris.length === 0 && keluar.length === 0)}
           className="flex items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 py-2.5 text-sm font-semibold text-[var(--on-navy)] disabled:opacity-50"
         >
           {mengunduh ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
@@ -211,7 +218,41 @@ export default function Kas({ aktif }) {
 
       {gagal && <p className="mb-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{gagal}</p>}
 
-      <div className={`${kartu} overflow-hidden`}>
+      <div className="mb-3 grid grid-cols-3 gap-2">
+        <div className="rounded-xl border border-[var(--line)] bg-emerald-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-emerald-950 dark:text-emerald-200">
+          Setoran
+          <b className="mt-0.5 block text-sm tabular-nums text-slate-900 dark:text-white">Rp {formatRupiah(total)}</b>
+        </div>
+        <div className="rounded-xl border border-[var(--line)] bg-rose-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-rose-950 dark:text-rose-200">
+          Pengeluaran
+          <b className="mt-0.5 block text-sm tabular-nums text-slate-900 dark:text-white">Rp {formatRupiah(totalKeluar)}</b>
+        </div>
+        <div className="rounded-xl border border-[var(--line)] bg-blue-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-blue-950 dark:text-blue-200">
+          Saldo
+          <b className={`mt-0.5 block text-sm tabular-nums ${saldo < 0 ? 'text-red-600' : 'text-slate-900 dark:text-white'}`}>
+            Rp {saldo < 0 ? '-' : ''}{formatRupiah(Math.abs(saldo))}
+          </b>
+        </div>
+      </div>
+
+      <div className="mb-3 flex rounded-xl bg-[var(--navy-soft)] p-1 text-sm" role="tablist">
+        {[['setoran', 'Setoran'], ['keluar', 'Pengeluaran']].map(([k, t]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`flex-1 rounded-lg px-3 py-2 ${tab === k ? 'bg-[var(--card)] font-semibold text-[var(--text)] shadow-sm' : 'text-[var(--muted)]'}`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'keluar' && <KasKeluar baris={keluar} setBaris={setKeluar} memuat={memuat} setGagal={setGagal} />}
+
+      <div className={`${kartu} overflow-hidden ${tab === 'keluar' ? 'hidden' : ''}`}>
         {memuat ? (
           <div className="flex items-center justify-center gap-2 p-8 text-sm text-[var(--muted)]">
             <Loader2 size={16} className="animate-spin" /> Memuat…

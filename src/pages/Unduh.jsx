@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Download, FileText, Loader2 } from 'lucide-react'
 import { ambilNama } from '../lib/namaApi.js'
 import { tandaGrupPdf } from '../lib/grup.js'
-import { ambilKas } from '../lib/kasApi.js'
+import { ambilKas, ambilKeluar } from '../lib/kasApi.js'
 import { unduhPdfKas } from '../lib/pdfKas.js'
 import { unduhExcel, MAKS_NAMA } from '../lib/excelExport.js'
 import { unduhPdfSheet, NAMA_SHEET_PDF } from '../lib/pdfSheet.js'
@@ -34,17 +34,17 @@ function daftarPdfLot() {
 export default function Unduh({ aktif }) {
   const [nama, setNama] = useState([])
   const [tanda, setTanda] = useState([]) // warna tanda grup per nama (untuk PDF print folio)
-  const [jumlahKas, setJumlahKas] = useState(0)
+  const [jumlahKas, setJumlahKas] = useState(0) // setoran + pengeluaran
   const [memuat, setMemuat] = useState(true)
   const [sedang, setSedang] = useState(null) // kunci unduhan yang sedang dibuat
   const [galat, setGalat] = useState('')
 
   const muat = useCallback(async () => {
     try {
-      const [n, k] = await Promise.all([ambilNama(), ambilKas()])
+      const [n, k, kl] = await Promise.all([ambilNama(), ambilKas(), ambilKeluar()])
       setNama(n.map((d) => d.nama))
       setTanda(tandaGrupPdf(n))
-      setJumlahKas(k.length)
+      setJumlahKas(k.length + kl.length)
     } catch {
       setGalat('Gagal memuat data. Coba lagi.')
     } finally {
@@ -114,7 +114,7 @@ export default function Unduh({ aktif }) {
 
       {label('Kas')}
       <div className={kartu}>
-        {baris('kas', FileText, 'Kas (PDF)', `A4 tegak · huruf 14 · ${jumlahKas} baris`, async () => unduhPdfKas(await ambilKas()), { mati: jumlahKas === 0 })}
+        {baris('kas', FileText, 'Kas (PDF)', `A4 tegak · huruf 14 · setoran, pengeluaran, saldo · ${jumlahKas} baris`, async () => unduhPdfKas(...(await Promise.all([ambilKas(), ambilKeluar()]))), { mati: jumlahKas === 0 })}
       </div>
 
       {label('Buku lot dan index (PDF)')}

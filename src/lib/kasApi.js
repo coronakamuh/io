@@ -39,6 +39,46 @@ export async function hapusKas(id) {
   if (error) throw error
 }
 
+// ---- Pengeluaran kas (tabel lot_kas_keluar): tanggal, keterangan bebas, nominal (awal 0) ----
+export const NOMINAL_KELUAR_BAWAAN = 0
+const KOLOM_KELUAR = 'id, tanggal, keterangan, nominal, dibuat'
+
+export async function ambilKeluar() {
+  const { data, error } = await supabase
+    .from('lot_kas_keluar')
+    .select(KOLOM_KELUAR)
+    .order('tanggal', { ascending: true })
+    .order('dibuat', { ascending: true })
+  if (error) throw error
+  return data
+}
+
+export async function tambahKeluar({ tanggal, keterangan, nominal }) {
+  const { data, error } = await supabase
+    .from('lot_kas_keluar')
+    .insert({ tanggal, keterangan, nominal })
+    .select(KOLOM_KELUAR)
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function ubahKeluar(id, { tanggal, keterangan, nominal }) {
+  const { data, error } = await supabase
+    .from('lot_kas_keluar')
+    .update({ tanggal, keterangan, nominal })
+    .eq('id', id)
+    .select(KOLOM_KELUAR)
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function hapusKeluar(id) {
+  const { error } = await supabase.from('lot_kas_keluar').delete().eq('id', id)
+  if (error) throw error
+}
+
 // ---- Format tanggal dan uang (tanggal disimpan sebagai 'YYYY-MM-DD', tampil dd/mm/yyyy) ----
 export function formatTanggal(iso) {
   const [y, m, d] = iso.split('-')
