@@ -6,7 +6,7 @@ const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', '
 const HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 const p2 = (x) => String(x).padStart(2, '0')
 
-// Pemilih tanggal buatan sendiri (tanpa pustaka luar). Nilai: teks "dd/mm/yyyy" (sama seperti sebelumnya).
+// Pemilih tanggal buatan sendiri (tanpa pustaka luar). Nilai: teks "dd-mm-yyyy" (sama seperti sebelumnya).
 export default function PilihTanggal({ nilai, onUbah }) {
   const [buka, setBuka] = useState(false)
   const iso = teksKeIso(nilai || '')
