@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Loader2, FileText, Check, X, Trash2, TrendingUp, TrendingDown, Wallet } from 'lucide-react'
+import { Plus, Loader2, Download, Check, X, Trash2, TrendingUp, TrendingDown, Wallet } from 'lucide-react'
 import { ambilNama } from '../lib/namaApi.js'
 import {
   ambilKas, ambilKeluar, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, teksKeIso,
@@ -198,35 +198,40 @@ export default function Kas({ aktif }) {
       <div className="mb-3 flex items-center gap-2">
         <div className="min-w-0 flex-1 leading-tight">
           <h2 className="text-lg font-bold text-[var(--text)]">Kas</h2>
-          <p className="text-xs text-[var(--muted)]">{baris.length} setoran · {keluar.length} pengeluaran</p>
+          <p className="text-xs text-[var(--muted)]">
+            {baris.length ? `Setoran terakhir ${formatTanggal(baris[baris.length - 1].tanggal)}` : 'Belum ada setoran'}
+          </p>
         </div>
         <button
           type="button"
           onClick={unduh}
           disabled={mengunduh || (baris.length === 0 && keluar.length === 0)}
-          className="flex items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 py-2.5 text-sm font-semibold text-[var(--on-navy)] disabled:opacity-50"
+          aria-label="Unduh PDF"
+          title="Unduh PDF"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] text-[var(--text)] disabled:opacity-50"
         >
-          {mengunduh ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
-          Unduh PDF
+          {mengunduh ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
         </button>
       </div>
 
       {gagal && <p className="mb-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{gagal}</p>}
 
-      <div className="mb-3 grid grid-cols-3 gap-2">
-        <div className="rounded-xl border border-[var(--line)] bg-emerald-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-emerald-950 dark:text-emerald-200">
-          <span className="flex items-center gap-1"><TrendingUp size={13} className="text-emerald-600" /> Setoran</span>
-          <b className="mt-0.5 block text-sm tabular-nums text-slate-900 dark:text-white">Rp. {formatRupiah(total)}</b>
-        </div>
-        <div className="rounded-xl border border-[var(--line)] bg-rose-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-rose-950 dark:text-rose-200">
-          <span className="flex items-center gap-1"><TrendingDown size={13} className="text-rose-600" /> Pengeluaran</span>
-          <b className="mt-0.5 block text-sm tabular-nums text-slate-900 dark:text-white">Rp. {formatRupiah(totalKeluar)}</b>
-        </div>
-        <div className="rounded-xl border border-[var(--line)] bg-blue-50 px-2.5 py-2 text-xs text-slate-600 dark:bg-blue-950 dark:text-blue-200">
-          <span className="flex items-center gap-1"><Wallet size={13} className="text-blue-600" /> Saldo</span>
-          <b className={`mt-0.5 block text-sm tabular-nums ${saldo < 0 ? 'text-red-600' : 'text-slate-900 dark:text-white'}`}>
+      <div className="mb-3 grid grid-cols-2 gap-2">
+        <div className="kartu-ringkas col-span-2 rounded-xl border border-[var(--line)] bg-blue-50 px-3.5 py-3 text-xs text-slate-600 dark:bg-blue-950 dark:text-blue-200">
+          <span className="flex items-center gap-1"><Wallet size={14} className="text-blue-600" /> Saldo</span>
+          <b className={`mt-0.5 block text-2xl tabular-nums ${saldo < 0 ? 'text-red-600' : 'text-slate-900 dark:text-white'}`}>
             Rp. {saldo < 0 ? '-' : ''}{formatRupiah(Math.abs(saldo))}
           </b>
+        </div>
+        <div className="kartu-ringkas rounded-xl border border-[var(--line)] bg-emerald-50 px-3 py-2.5 text-xs text-slate-600 dark:bg-emerald-950 dark:text-emerald-200">
+          <span className="flex items-center gap-1"><TrendingUp size={13} className="text-emerald-600" /> Setoran</span>
+          <b className={`mt-0.5 block text-lg tabular-nums ${total === 0 ? 'text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-white'}`}>Rp. {formatRupiah(total)}</b>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">{baris.length} setoran</span>
+        </div>
+        <div className="kartu-ringkas rounded-xl border border-[var(--line)] bg-rose-50 px-3 py-2.5 text-xs text-slate-600 dark:bg-rose-950 dark:text-rose-200">
+          <span className="flex items-center gap-1"><TrendingDown size={13} className="text-rose-600" /> Pengeluaran</span>
+          <b className={`mt-0.5 block text-lg tabular-nums ${totalKeluar === 0 ? 'text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-white'}`}>Rp. {formatRupiah(totalKeluar)}</b>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">{keluar.length} pengeluaran</span>
         </div>
       </div>
 
