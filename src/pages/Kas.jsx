@@ -55,6 +55,10 @@ export default function Kas({ aktif }) {
 
   const bukaUbah = (b) => {
     setYakinHapus(false)
+    if (editor?.id === b.id) {
+      setEditor(null)
+      return
+    }
     setEditor({ id: b.id, tanggal: formatTanggal(b.tanggal), penerima: b.penerima, nominal: String(b.nominal) })
   }
 

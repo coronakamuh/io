@@ -22,6 +22,10 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
   }
   const bukaUbah = (b) => {
     setYakinHapus(false)
+    if (editor?.id === b.id) {
+      setEditor(null)
+      return
+    }
     setEditor({ id: b.id, tanggal: formatTanggal(b.tanggal), keterangan: b.keterangan, nominal: String(b.nominal) })
   }
 

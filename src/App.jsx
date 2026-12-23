@@ -7,7 +7,7 @@ import MenuLainnya from './components/MenuLainnya.jsx'
 import RiwayatPanel from './components/RiwayatPanel.jsx'
 import { useTema } from './lib/theme.js'
 
-const VERSI = 'v2.23'
+const VERSI = 'v2.24'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },
@@ -16,7 +16,7 @@ const TAB = [
 ]
 
 export default function App() {
-  const [tema, setTema] = useTema()
+  useTema()
   const [tab, setTab] = useState('kas')
   const [menu, setMenu] = useState(false)
   const [riwayat, setRiwayat] = useState(false)
@@ -69,7 +69,7 @@ export default function App() {
       <div hidden={tab !== 'unduh'}>
         <Unduh aktif={tab === 'unduh'} />
       </div>
-      <MenuLainnya buka={menu} onTutup={() => setMenu(false)} tema={tema} setTema={setTema} versi={VERSI} onRiwayat={() => setRiwayat(true)} />
+      <MenuLainnya buka={menu} onTutup={() => setMenu(false)} versi={VERSI} onRiwayat={() => setRiwayat(true)} />
       <RiwayatPanel buka={riwayat} onTutup={() => setRiwayat(false)} />
     </div>
   )
