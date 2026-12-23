@@ -11,7 +11,7 @@ const isian =
 
 // Tabel pengeluaran kas: No., Keterangan (bebas diketik), Tanggal, Nominal. Baris bisa diketuk untuk diubah atau dihapus.
 export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
-  const [editor, setEditor] = useState(null) // { id|null, tanggal (dd/mm/yyyy), keterangan, nominal }
+  const [editor, setEditor] = useState(null) // { id|null, tanggal (dd-mm-yyyy), keterangan, nominal }
   const [yakinHapus, setYakinHapus] = useState(false)
   const [menyimpan, setMenyimpan] = useState(false)
 
