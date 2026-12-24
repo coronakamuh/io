@@ -59,7 +59,7 @@ export default function Login({ versi }) {
             autoComplete="current-password"
             value={sandi}
             onChange={(e) => setSandi(e.target.value)}
-            className={`${isian} pr-12`}
+            className={`${isian} bg-[var(--bg)] pr-12 shadow-[var(--neo-in)]`}
           />
           <button
             type="button"
