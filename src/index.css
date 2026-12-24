@@ -174,3 +174,10 @@ body {
 .neo .panel-edit input:focus,
 .neo .panel-edit .kotak-pilih:focus-visible,
 .neo .panel-edit .kotak-pilih[aria-expanded="true"] { border-color: #6b7280 !important; outline: none; }
+
+/* ---- Bingkai tipis mengelilingi baris yang sedang diedit + panel editornya ---- */
+.tabel-kas { --garis-aktif: rgba(17, 24, 39, 0.4); }
+.tabel-kas .baris-aktif td { box-shadow: inset 0 1px 0 var(--garis-aktif); }
+.tabel-kas .baris-aktif td:first-child { box-shadow: inset 0 1px 0 var(--garis-aktif), inset 1px 0 0 var(--garis-aktif); }
+.tabel-kas .baris-aktif td:last-child { box-shadow: inset 0 1px 0 var(--garis-aktif), inset -1px 0 0 var(--garis-aktif); }
+.tabel-kas .panel-edit { border: 1px solid var(--garis-aktif); border-top: 0; }

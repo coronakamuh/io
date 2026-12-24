@@ -255,7 +255,7 @@ export default function Kas({ aktif }) {
                 <FragmenBaris key={b.id}>
                   <tr
                     onClick={() => bukaUbah(b)}
-                    className={`h-10 cursor-pointer border-t border-[var(--line)] hover:bg-[var(--navy-soft)] ${i % 2 ? 'bg-black/[0.045]' : ''}`}
+                    className={`h-10 cursor-pointer border-t border-[var(--line)] hover:bg-[var(--navy-soft)] ${i % 2 ? 'bg-black/[0.045]' : ''} ${editor?.id === b.id ? 'baris-aktif' : ''}`}
                     title="Ketuk untuk mengubah"
                   >
                     <td className="px-2 text-center tabular-nums text-[var(--muted)]">{i + 1}</td>
