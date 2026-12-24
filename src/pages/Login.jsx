@@ -20,8 +20,7 @@ export default function Login({ versi }) {
     try {
       await masuk(nama, sandi)
     } catch (err) {
-      const jaringan = /fetch|network/i.test(err?.message || '')
-      setGalat(jaringan ? 'Tidak ada koneksi internet.' : 'Nama pengguna atau kata sandi salah.')
+      setGalat(err?.message || 'Login belum bisa diproses.')
       setProses(false)
     }
   }
