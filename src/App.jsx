@@ -6,9 +6,11 @@ import Unduh from './pages/Unduh.jsx'
 import MenuLainnya from './components/MenuLainnya.jsx'
 import BannerPasang from './components/BannerPasang.jsx'
 import RiwayatPanel from './components/RiwayatPanel.jsx'
+import Login from './pages/Login.jsx'
 import { useTema } from './lib/theme.js'
+import { useSesi, keluar } from './lib/sesi.js'
 
-const VERSI = 'v2.51'
+const VERSI = 'v2.52'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },
@@ -18,6 +20,13 @@ const TAB = [
 
 export default function App() {
   useTema()
+  const sesi = useSesi()
+  if (sesi === undefined) return <div className="min-h-screen" />
+  if (!sesi) return <Login versi={VERSI} />
+  return <Aplikasi />
+}
+
+function Aplikasi() {
   const [tab, setTab] = useState('kas')
   const [menu, setMenu] = useState(false)
   const [riwayat, setRiwayat] = useState(false)
@@ -72,7 +81,7 @@ export default function App() {
         <Unduh aktif={tab === 'unduh'} />
       </div>
       <BannerPasang />
-      <MenuLainnya buka={menu} onTutup={() => setMenu(false)} versi={VERSI} onRiwayat={() => setRiwayat(true)} />
+      <MenuLainnya buka={menu} onTutup={() => setMenu(false)} versi={VERSI} onRiwayat={() => setRiwayat(true)} onKeluar={keluar} />
       <RiwayatPanel buka={riwayat} onTutup={() => setRiwayat(false)} />
     </div>
   )
