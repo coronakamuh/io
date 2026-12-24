@@ -175,9 +175,9 @@ body {
 .neo .panel-edit .kotak-pilih:focus-visible,
 .neo .panel-edit .kotak-pilih[aria-expanded="true"] { border-color: #6b7280 !important; outline: none; }
 
-/* ---- Bingkai tipis mengelilingi baris yang sedang diedit + panel editornya ---- */
-.tabel-kas { --garis-aktif: rgba(17, 24, 39, 0.4); }
-.tabel-kas .baris-aktif td { box-shadow: inset 0 1px 0 var(--garis-aktif); }
-.tabel-kas .baris-aktif td:first-child { box-shadow: inset 0 1px 0 var(--garis-aktif), inset 1px 0 0 var(--garis-aktif); }
-.tabel-kas .baris-aktif td:last-child { box-shadow: inset 0 1px 0 var(--garis-aktif), inset -1px 0 0 var(--garis-aktif); }
-.tabel-kas .panel-edit { border: 1px solid var(--garis-aktif); border-top: 0; }
+/* ---- Bingkai merah muda tipis, sudut melengkung, mengelilingi baris yang diedit + panel editornya ---- */
+.tabel-kas { --garis-aktif: #f2a0bd; }
+.tabel-kas .baris-aktif td { background: inherit; box-shadow: inset 0 1px 0 var(--garis-aktif); }
+.tabel-kas .baris-aktif td:first-child { border-top-left-radius: 12px; box-shadow: inset 0 1px 0 var(--garis-aktif), inset 1px 0 0 var(--garis-aktif); }
+.tabel-kas .baris-aktif td:last-child { border-top-right-radius: 12px; box-shadow: inset 0 1px 0 var(--garis-aktif), inset -1px 0 0 var(--garis-aktif); }
+.tabel-kas .panel-edit { border: 1px solid var(--garis-aktif); border-top: 0; border-radius: 0 0 12px 12px; }
