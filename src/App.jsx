@@ -10,7 +10,7 @@ import Login from './pages/Login.jsx'
 import { useTema } from './lib/theme.js'
 import { useSesi, keluar } from './lib/sesi.js'
 
-const VERSI = 'v2.54'
+const VERSI = 'v2.55'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },

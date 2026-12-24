@@ -35,13 +35,13 @@ jobs:
           VERSI="$(cat versi.txt | tr -d '[:space:]')"
           echo "VERSI=$VERSI" >> "$GITHUB_ENV"
           cat > package.json <<EOF
-          { "name": "nuruliman-apk", "private": true, "version": "$VERSI.0" }
+          { "name": "kasmushollah-apk", "private": true, "version": "$VERSI.0" }
           EOF
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
           cat > capacitor.config.json <<EOF
           {
             "appId": "com.nuruliman.musholla",
-            "appName": "Nurul Iman v$VERSI",
+            "appName": "Kas Mushollah v$VERSI",
             "webDir": "www",
             "server": {
               "url": "https://coronakamuh.github.io/io/",
@@ -75,13 +75,13 @@ jobs:
           sed -i "s/versionCode [0-9]*/versionCode ${GITHUB_RUN_NUMBER}/" app/build.gradle
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk "../NurulIman-v$VERSI.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "../KasMushollah-v$VERSI.apk"
 
       - name: Terbitkan di Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete apk-terbaru --yes --cleanup-tag || true
-          gh release create apk-terbaru "apk/NurulIman-v$VERSI.apk" \
-            --title "Nurul Iman v$VERSI (APK)" \
+          gh release create apk-terbaru "apk/KasMushollah-v$VERSI.apk" \
+            --title "Kas Mushollah v$VERSI (APK)" \
             --notes "Unduh file APK di bawah, lalu pasang di HP Android. Isi aplikasi mengikuti versi web terbaru."
