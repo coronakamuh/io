@@ -31,7 +31,7 @@ export default function Login({ versi }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6 py-10">
       <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" className="mx-auto mb-3.5 h-[84px] w-[84px] rounded-[22px] shadow-[var(--neo-out)]" />
-      <h1 className="text-center text-[22px] font-bold text-[var(--text)]">Nurul Iman Musholla</h1>
+      <h1 className="text-center text-[22px] font-bold text-[var(--text)]">Catatan Kas</h1>
       <p className="mb-7 mt-1 text-center text-[13px] text-[var(--muted)]">Masuk untuk melanjutkan</p>
 
       <form onSubmit={kirim} noValidate>
