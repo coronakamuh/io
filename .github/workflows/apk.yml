@@ -57,6 +57,7 @@ jobs:
       - name: Ikon aplikasi
         working-directory: apk
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
           RES=android/app/src/main/res
           rm -rf $RES/mipmap-anydpi-v26 $RES/drawable-v24 $RES/drawable/ic_launcher_background.xml
           for par in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
