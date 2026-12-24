@@ -1,13 +1,27 @@
 {
+  "id": "./",
   "name": "Nurul Iman Musholla",
-  "short_name": "Nurul Iman Musholla",
-  "start_url": ".",
-  "scope": ".",
+  "short_name": "Nurul Iman",
+  "description": "Kas, lot undian, dan buku index Musholla Nurul Iman",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#FFD84D",
   "theme_color": "#F2B705",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }

@@ -4,10 +4,11 @@ import Nama from './pages/Nama.jsx'
 import Kas from './pages/Kas.jsx'
 import Unduh from './pages/Unduh.jsx'
 import MenuLainnya from './components/MenuLainnya.jsx'
+import BannerPasang from './components/BannerPasang.jsx'
 import RiwayatPanel from './components/RiwayatPanel.jsx'
 import { useTema } from './lib/theme.js'
 
-const VERSI = 'v2.50'
+const VERSI = 'v2.51'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },
@@ -70,6 +71,7 @@ export default function App() {
       <div hidden={tab !== 'unduh'}>
         <Unduh aktif={tab === 'unduh'} />
       </div>
+      <BannerPasang />
       <MenuLainnya buka={menu} onTutup={() => setMenu(false)} versi={VERSI} onRiwayat={() => setRiwayat(true)} />
       <RiwayatPanel buka={riwayat} onTutup={() => setRiwayat(false)} />
     </div>

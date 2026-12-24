@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
-import { History } from 'lucide-react'
+import { History, Download } from 'lucide-react'
+import { usePasang } from '../lib/pasang.js'
 
 // Menu titik tiga: riwayat perubahan, nomor versi.
 export default function MenuLainnya({ buka, onTutup, versi, onRiwayat }) {
+  const [bisaPasang, pasang] = usePasang()
   useEffect(() => {
     if (!buka) return
     const onKey = (e) => e.key === 'Escape' && onTutup()
@@ -29,7 +31,19 @@ export default function MenuLainnya({ buka, onTutup, versi, onRiwayat }) {
         >
           <History size={18} /> Riwayat perubahan
         </button>
-        <div className="my-1 h-px bg-[var(--line)]" />
+        {bisaPasang && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onTutup()
+              pasang()
+            }}
+            className="flex h-11 w-full items-center gap-3 px-3.5 text-left hover:bg-[var(--navy-soft)]"
+          >
+            <Download size={18} /> Pasang aplikasi
+          </button>
+        )}
         <div className="my-1 h-px bg-[var(--line)]" />
         <p className="px-3.5 pb-1.5 pt-1.5 text-xs text-[var(--muted)]">Lot Undian {versi}</p>
       </div>
