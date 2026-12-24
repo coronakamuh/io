@@ -13,6 +13,7 @@ Aturan untuk setiap agen:
 3. **Setelah selesai:** tambahkan catatan di bawah (yang terbaru di atas): tanggal, nama agen, apa yang dikerjakan, file yang berubah, dan yang belum selesai.
 4. **Nama:** kalau belum punya nama, pakai nomor berikutnya yang belum dipakai di daftar ini.
 
+- **2026-12-24 · Agen Gungsuju** (v2.50, tanggal tabel): kolom Tanggal di tabel Setoran dan Pengeluaran kini berformat "1 Des 2026" (tanpa pemisah, fungsi `formatTanggalPendek` di `kasApi.js`) dan rata kiri, termasuk judul kolomnya. Isian editor dan teks "Setoran terakhir" tetap dd-mm-yyyy. Tanda versi v2.50.
 - **2026-12-24 · Agen Gungsuju** (v2.49, font tabel Kas): ukuran huruf tabel Setoran dan Pengeluaran diturunkan 3 px, dari 14 px menjadi 11 px (`text-[11px]`). Tanda versi v2.49.
 - **2026-12-24 · Agen Gungsuju** (v2.48, bingkai merah muda): bingkai baris edit di tabel Kas diubah menjadi merah muda tipis (`#f2a0bd`) dengan sudut melengkung 12 px (atas pada baris, bawah pada panel editor). Hanya dicek sintaks. Tanda versi v2.48.
 - **2026-12-24 · Agen Gungsuju** (v2.47, bingkai baris edit): baris yang sedang diedit beserta panel editornya kini dikelilingi garis tipis (atas, kiri, kanan, dan bawah di bawah tombol) di tabel Setoran dan Pengeluaran; kelas `.baris-aktif` dan `.panel-edit` di `index.css`. Isian di dalam tetap berborder tipis. Hanya dicek sintaks. Tanda versi v2.47.

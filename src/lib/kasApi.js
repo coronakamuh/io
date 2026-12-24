@@ -85,6 +85,13 @@ export function formatTanggal(iso) {
   return `${d}-${m}-${y}`
 }
 
+// Tampilan tabel: 2026-12-01 -> 1 Des 2026
+const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+export function formatTanggalPendek(iso) {
+  const [y, m, d] = iso.split('-')
+  return `${Number(d)} ${BULAN_PENDEK[Number(m) - 1]} ${y}`
+}
+
 // Uang dengan titik ribuan: 20000 -> 20.000
 export function formatRupiah(n) {
   return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, Loader2, Download, Check, X, Trash2, TrendingUp, TrendingDown, Wallet } from 'lucide-react'
 import { ambilNama } from '../lib/namaApi.js'
 import {
-  ambilKas, ambilKeluar, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, teksKeIso,
+  ambilKas, ambilKeluar, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatTanggalPendek, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, teksKeIso,
 } from '../lib/kasApi.js'
 import { unduhPdfKas } from '../lib/pdfKas.js'
 import PilihTanggal from '../components/PilihTanggal.jsx'
@@ -246,7 +246,7 @@ export default function Kas({ aktif }) {
               <tr className="bg-[var(--navy-soft)] text-xs text-[var(--muted)]">
                 <th className="w-12 px-2 py-2.5 text-center font-semibold">No.</th>
                 <th className="px-2 py-2.5 text-left font-semibold">Penerima</th>
-                <th className="whitespace-nowrap px-2 py-2.5 text-right font-semibold">Tanggal</th>
+                <th className="whitespace-nowrap px-2 py-2.5 text-left font-semibold">Tanggal</th>
                 <th className="whitespace-nowrap px-2 py-2.5 text-right font-semibold">Nominal</th>
               </tr>
             </thead>
@@ -260,7 +260,7 @@ export default function Kas({ aktif }) {
                   >
                     <td className="px-2 text-center tabular-nums text-[var(--muted)]">{i + 1}</td>
                     <td className="w-full max-w-0 px-2 font-medium"><div className="teks-pudar">{b.penerima}</div></td>
-                    <td className="whitespace-nowrap px-2 text-right tabular-nums">{formatTanggal(b.tanggal)}</td>
+                    <td className="whitespace-nowrap px-2 text-left tabular-nums">{formatTanggalPendek(b.tanggal)}</td>
                     <td className="whitespace-nowrap px-2 text-right tabular-nums">Rp. {formatRupiah(b.nominal)}</td>
                   </tr>
                   <BarisGeser buka={editor?.id === b.id} kolom={4}>
