@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { buatXlsx } from './excelExport.js'
 import { bacaBentuk, gambarBentuk } from './pdfBentuk.js'
+import { simpanBerkas } from './simpanBerkas.js'
 
 // Ekspor PDF per sheet. Membaca isi file Excel hasil ekspor (nilai, gaya, lebar kolom, tinggi baris,
 // pengaturan cetak, gambar) lalu menggambarnya ke PDF vektor dengan ukuran kertas yang sama.
@@ -686,14 +687,7 @@ export async function unduhPdfSheet(daftar, indeks, pilihan = {}) {
   const res = await fetch(`${url}?v=${Date.now()}`, { cache: 'no-store' })
   if (!res.ok) throw new Error('Template Excel tidak ditemukan.')
   const { bytes, nama } = await buatPdfSheet(await res.arrayBuffer(), daftar, indeks, pilihan)
-  const href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-  const a = document.createElement('a')
-  a.href = href
-  a.download = `${nama.replace(/[^\w\- ]+/g, '').trim() || 'sheet'}.pdf`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(href), 1000)
+  await simpanBerkas(new Blob([bytes], { type: 'application/pdf' }), `${nama.replace(/[^\w\- ]+/g, '').trim() || 'sheet'}.pdf`)
 }
 
 // Tombol "sementara": PDF INDEX F4 dengan isi tiap halaman rata tengah (atas, bawah, kiri, kanan).
@@ -703,12 +697,5 @@ export async function unduhPdfIndexTengah(daftar) {
   const res = await fetch(`${url}?v=${Date.now()}`, { cache: 'no-store' })
   if (!res.ok) throw new Error('Template Excel tidak ditemukan.')
   const { bytes, nama } = await buatPdfSheet(await res.arrayBuffer(), daftar, NAMA_SHEET_PDF.indexOf('INDEX F4'), { tengahHalaman: true })
-  const href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-  const a = document.createElement('a')
-  a.href = href
-  a.download = `${nama.replace(/[^\w\- ]+/g, '').trim() || 'sheet'} sementara.pdf`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(href), 1000)
+  await simpanBerkas(new Blob([bytes], { type: 'application/pdf' }), `${nama.replace(/[^\w\- ]+/g, '').trim() || 'sheet'} sementara.pdf`)
 }

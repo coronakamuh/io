@@ -1,5 +1,6 @@
 import JSZip from 'jszip'
 import { proper } from './proper.js'
+import { simpanBerkas } from './simpanBerkas.js'
 
 // Template = file Excel asli Anda (sheet LOT, SUMBER, INDEX, INDEX (2), print folio, Laporan Kas) tanpa isi nama.
 // Hanya data yang diganti; gaya, ukuran sel, border, dan pengaturan cetak dibiarkan persis seperti aslinya.
@@ -593,14 +594,8 @@ export async function unduhExcel(daftar) {
   const res = await fetch(`${url}?v=${Date.now()}`, { cache: 'no-store' })
   if (!res.ok) throw new Error('Template Excel tidak ditemukan.')
   const blob = await buatXlsxBytes(await res.arrayBuffer(), daftar, 'blob')
-  const href = URL.createObjectURL(
+  await simpanBerkas(
     new Blob([blob], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    'lot-index.xlsx',
   )
-  const a = document.createElement('a')
-  a.href = href
-  a.download = 'lot-index.xlsx'
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(href), 1000)
 }

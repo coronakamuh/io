@@ -1,5 +1,6 @@
 import { PDFDocument } from 'pdf-lib'
 import { buatPdfSheet, NAMA_SHEET_PDF } from './pdfSheet.js'
+import { simpanBerkas } from './simpanBerkas.js'
 
 // Gabungan PDF INDEX F4 + INDEX2 F4 + INDEX3 F4 menjadi satu file (judul kolom 1 sampai 255 berurutan).
 // Tiap sheet dibuat dengan fungsi yang sama seperti tombol PDF per sheet, lalu halamannya disalin berurutan,
@@ -29,12 +30,5 @@ export async function unduhPdfIndexGabungan(daftar) {
   const res = await fetch(`${url}?v=${Date.now()}`, { cache: 'no-store' })
   if (!res.ok) throw new Error('Template Excel tidak ditemukan.')
   const { bytes, nama } = await buatPdfIndexGabungan(await res.arrayBuffer(), daftar)
-  const href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-  const a = document.createElement('a')
-  a.href = href
-  a.download = `${nama}.pdf`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(href), 1000)
+  await simpanBerkas(new Blob([bytes], { type: 'application/pdf' }), `${nama}.pdf`)
 }

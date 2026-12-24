@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { formatTanggal, formatRupiah } from './kasApi.js'
+import { simpanBerkas } from './simpanBerkas.js'
 
 // PDF Kas: A4 tegak, huruf 14, judul kolom diulang di tiap halaman. Setoran, lalu pengeluaran (kalau ada), lalu saldo kas.
 const A4 = [595.28, 841.89]
@@ -117,12 +118,5 @@ export async function buatPdfKas(setoran, keluar = []) {
 
 export async function unduhPdfKas(baris, keluar = []) {
   const bytes = await buatPdfKas(baris, keluar)
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'Kas.pdf'
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 5000)
+  await simpanBerkas(new Blob([bytes], { type: 'application/pdf' }), 'Kas.pdf')
 }
