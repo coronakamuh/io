@@ -241,7 +241,7 @@ export default function Kas({ aktif }) {
             <Loader2 size={16} className="animate-spin" /> Memuat…
           </div>
         ) : (
-          <table className="w-full border-collapse text-sm text-[var(--text)]">
+          <table className="w-full border-collapse text-[11px] text-[var(--text)]">
             <thead>
               <tr className="bg-[var(--navy-soft)] text-xs text-[var(--muted)]">
                 <th className="w-12 px-2 py-2.5 text-center font-semibold">No.</th>
