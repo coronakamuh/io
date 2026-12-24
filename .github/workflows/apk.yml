@@ -41,7 +41,7 @@ jobs:
           cat > capacitor.config.json <<EOF
           {
             "appId": "com.nuruliman.musholla",
-            "appName": "Kas Mushollah v$VERSI",
+            "appName": "Kas Mushollah",
             "webDir": "www",
             "server": {
               "url": "https://coronakamuh.github.io/io/",
