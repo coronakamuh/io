@@ -68,6 +68,26 @@ jobs:
             cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_foreground.png
           done
 
+      - name: Splash screen
+        working-directory: apk
+        run: |
+          RES=android/app/src/main/res
+          # Latar polos + logo di tengah (Android 11 ke bawah dan latar peralihan)
+          for f in $(find $RES -name 'splash*.png'); do
+            convert -size 1080x1920 xc:'#e4e4e4' \( ../public/logo.png -resize 460x460 \) -gravity center -composite "$f"
+          done
+          # Android 12 ke atas: ikon splash = logo tanpa kotak, latar abu-abu
+          convert ../public/logo.png -resize 560x560 -background none -gravity center -extent 960x960 $RES/drawable/splash_logo.png
+          python3 - <<'PY'
+          import re
+          p = 'android/app/src/main/res/values/styles.xml'
+          s = open(p, encoding='utf-8').read()
+          tambah = '<item name="windowSplashScreenBackground">#e4e4e4</item>\n        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>'
+          s2 = re.sub(r'(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)', lambda m: m.group(1) + '\n        ' + tambah, s, count=1)
+          assert s2 != s, 'style splash tidak ditemukan'
+          open(p, 'w', encoding='utf-8').write(s2)
+          PY
+
       - name: Versi dan build
         working-directory: apk/android
         run: |

@@ -13,7 +13,16 @@
     <title>Catatan Kas</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="splash" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#e4e4e4;transition:opacity .45s ease">
+      <style>
+        @keyframes splash-masuk{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+        @keyframes splash-napas{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+        #splash img{width:170px;height:170px;object-fit:contain;animation:splash-masuk .7s ease-out both,splash-napas 1.8s ease-in-out .7s infinite}
+      </style>
+      <img src="%BASE_URL%logo.png" alt="" />
+    </div>
+    
+<div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

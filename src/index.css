@@ -59,7 +59,7 @@
   box-shadow: var(--neo-out-kecil) !important;
 }
 .neo [class*="border-[var(--line)]"] { border-color: var(--line); }
-.neo input[type="text"], .neo input[type="number"], .neo input:not([type]), .neo textarea, .neo select {
+.neo input[type="text"], .neo input[type="password"], .neo input[type="number"], .neo input:not([type]), .neo textarea, .neo select {
   background: var(--bg) !important;
   border-color: transparent !important;
   box-shadow: var(--neo-in) !important;

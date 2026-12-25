@@ -26,7 +26,7 @@ export default function BannerPasang() {
   }
   return (
     <div className="fixed inset-x-3 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-[var(--bg)] p-3 text-sm text-[var(--text)] shadow-[var(--neo-out)]">
-      <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" className="h-10 w-10 rounded-xl" />
+      <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="h-10 w-10 object-contain" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold leading-tight">Pasang aplikasi</p>
         <p className="text-xs text-[var(--muted)]">Buka langsung dari layar utama.</p>
