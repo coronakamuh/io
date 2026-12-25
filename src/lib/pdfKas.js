@@ -15,7 +15,7 @@ const MAROON = rgb(0x80 / 255, 0, 0)
 // Huruf standar PDF hanya mengenal Latin-1; karakter lain diganti agar tidak error.
 const aman = (s) => String(s).replace(/[^\x20-\x7E\xA0-\xFF]/g, '?')
 
-export async function buatPdfKas(setoran, keluar = []) {
+export async function buatPdfKas(setoran, keluar = [], pinjaman = []) {
   const doc = await PDFDocument.create()
   const font = await doc.embedFont(StandardFonts.Helvetica)
   const tebal = await doc.embedFont(StandardFonts.HelveticaBold)
@@ -57,7 +57,7 @@ export async function buatPdfKas(setoran, keluar = []) {
   }
 
   // Satu bagian: (judul bagian), judul kolom, baris data, baris total. Judul kolom diulang di tiap halaman.
-  const bagian = ({ judul, namaKolom, warnaKepala, data, isi, labelTotal }) => {
+  const bagian = ({ judul, namaKolom, warnaKepala, data, isi, labelTotal, hitung = () => true }) => {
     const kolom = kolomDari(namaKolom)
     const kepala = () => barisTabel(hal, kolom, y, kolom.map((k) => k.judul), { f: tebal, latar: warnaKepala, warna: rgb(1, 1, 1) })
     if (judul) {
@@ -74,7 +74,7 @@ export async function buatPdfKas(setoran, keluar = []) {
         kepala()
         y -= TINGGI_BARIS
       }
-      total += Number(b.nominal) || 0
+      if (hitung(b)) total += Number(b.nominal) || 0
       barisTabel(hal, kolom, y, [String(i + 1), isi(b), formatTanggal(b.tanggal), formatRupiah(b.nominal)], { latar: i % 2 === 1 ? ZEBRA : null })
       y -= TINGGI_BARIS
     })
@@ -84,7 +84,8 @@ export async function buatPdfKas(setoran, keluar = []) {
     return total
   }
 
-  const adaKeluar = keluar.length > 0
+  const adaPinjam = pinjaman.length > 0
+  const adaKeluar = keluar.length > 0 || adaPinjam
   const totalSetoran = bagian({
     judul: adaKeluar ? 'SETORAN' : null,
     namaKolom: 'Penerima',
@@ -95,7 +96,7 @@ export async function buatPdfKas(setoran, keluar = []) {
   })
 
   if (adaKeluar) {
-    const totalKeluar = bagian({
+    const totalKeluar = keluar.length === 0 ? 0 : bagian({
       judul: 'PENGELUARAN',
       namaKolom: 'Keterangan',
       warnaKepala: MAROON,
@@ -103,10 +104,19 @@ export async function buatPdfKas(setoran, keluar = []) {
       isi: (b) => b.keterangan,
       labelTotal: 'Total pengeluaran',
     })
-    // Kotak saldo kas = setoran dikurangi pengeluaran
+    const totalPinjam = !adaPinjam ? 0 : bagian({
+      judul: 'PINJAMAN (belum lunas mengurangi saldo)',
+      namaKolom: 'Peminjam',
+      warnaKepala: rgb(0x9a / 255, 0x5b / 255, 0),
+      data: pinjaman,
+      isi: (b) => `${b.peminjam}${b.lunas ? ' (lunas)' : ''}`,
+      labelTotal: 'Total belum lunas',
+      hitung: (b) => !b.lunas,
+    })
+    // Kotak saldo kas = setoran dikurangi pengeluaran dan pinjaman belum lunas
     if (y < MARGIN + TINGGI_BARIS * 2) halamanBaru()
     y -= 14
-    const saldo = totalSetoran - totalKeluar
+    const saldo = totalSetoran - totalKeluar - totalPinjam
     hal.drawRectangle({ x: MARGIN, y: y - 6, width: lebarTabel, height: TINGGI_BARIS + 6, borderColor: NAVY, borderWidth: 1.5, color: rgb(1, 1, 1) })
     hal.drawText('SALDO KAS', { x: MARGIN + 10, y: y + 5, size: HURUF, font: tebal, color: NAVY })
     const teksSaldo = `Rp ${saldo < 0 ? '-' : ''}${formatRupiah(Math.abs(saldo))}`
@@ -116,7 +126,7 @@ export async function buatPdfKas(setoran, keluar = []) {
   return doc.save()
 }
 
-export async function unduhPdfKas(baris, keluar = []) {
-  const bytes = await buatPdfKas(baris, keluar)
+export async function unduhPdfKas(baris, keluar = [], pinjaman = []) {
+  const bytes = await buatPdfKas(baris, keluar, pinjaman)
   await simpanBerkas(new Blob([bytes], { type: 'application/pdf' }), 'Kas.pdf')
 }

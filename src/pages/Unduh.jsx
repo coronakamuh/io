@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Download, FileText, Loader2 } from 'lucide-react'
 import { ambilNama } from '../lib/namaApi.js'
 import { tandaGrupPdf } from '../lib/grup.js'
-import { ambilKas, ambilKeluar } from '../lib/kasApi.js'
+import { ambilKas, ambilKeluar, ambilPinjaman } from '../lib/kasApi.js'
 import { unduhPdfKas } from '../lib/pdfKas.js'
 import { unduhExcel, MAKS_NAMA } from '../lib/excelExport.js'
 import { unduhPdfSheet, NAMA_SHEET_PDF } from '../lib/pdfSheet.js'
@@ -114,7 +114,7 @@ export default function Unduh({ aktif }) {
 
       {label('Kas')}
       <div className={kartu}>
-        {baris('kas', FileText, 'Kas (PDF)', `A4 tegak · huruf 14 · setoran, pengeluaran, saldo · ${jumlahKas} baris`, async () => unduhPdfKas(...(await Promise.all([ambilKas(), ambilKeluar()]))), { mati: jumlahKas === 0 })}
+        {baris('kas', FileText, 'Kas (PDF)', `A4 tegak · huruf 14 · setoran, pengeluaran, saldo · ${jumlahKas} baris`, async () => unduhPdfKas(...(await Promise.all([ambilKas(), ambilKeluar(), ambilPinjaman()]))), { mati: jumlahKas === 0 })}
       </div>
 
       {label('Buku lot dan index (PDF)')}

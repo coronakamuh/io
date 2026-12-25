@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Loader2, Download, Check, X, Trash2, TrendingUp, TrendingDown, Wallet } from 'lucide-react'
+import { Plus, Loader2, Download, Check, X, Trash2, TrendingUp, TrendingDown, Wallet, HandCoins } from 'lucide-react'
 import { ambilNama } from '../lib/namaApi.js'
 import {
-  ambilKas, ambilKeluar, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatTanggalPendek, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, teksKeIso,
+  ambilKas, ambilKeluar, ambilPinjaman, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatTanggalPendek, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, teksKeIso,
 } from '../lib/kasApi.js'
 import { unduhPdfKas } from '../lib/pdfKas.js'
 import PilihTanggal from '../components/PilihTanggal.jsx'
 import KasKeluar from './KasKeluar.jsx'
+import KasPinjaman from './KasPinjaman.jsx'
 import BarisGeser from '../components/BarisGeser.jsx'
 import InputPenerima from '../components/InputPenerima.jsx'
 
@@ -17,6 +18,7 @@ const isian =
 export default function Kas({ aktif }) {
   const [baris, setBaris] = useState([])
   const [keluar, setKeluar] = useState([])
+  const [pinjaman, setPinjaman] = useState([])
   const [nama, setNama] = useState([])
   const [memuat, setMemuat] = useState(true)
   const [gagal, setGagal] = useState('')
@@ -28,9 +30,10 @@ export default function Kas({ aktif }) {
   const muat = useCallback(async () => {
     setGagal('')
     try {
-      const [k, n, kl] = await Promise.all([ambilKas(), ambilNama(), ambilKeluar()])
+      const [k, n, kl, pj] = await Promise.all([ambilKas(), ambilNama(), ambilKeluar(), ambilPinjaman()])
       setBaris(k)
       setKeluar(kl)
+      setPinjaman(pj)
       setNama(n.map((d) => d.nama))
     } catch (e) {
       setGagal(pesanKas(e))
@@ -47,7 +50,9 @@ export default function Kas({ aktif }) {
   const total = useMemo(() => baris.reduce((s, b) => s + (Number(b.nominal) || 0), 0), [baris])
 
   const totalKeluar = useMemo(() => keluar.reduce((s, b) => s + (Number(b.nominal) || 0), 0), [keluar])
-  const saldo = total - totalKeluar
+  const belumLunas = useMemo(() => pinjaman.filter((p) => !p.lunas), [pinjaman])
+  const totalPinjam = useMemo(() => belumLunas.reduce((s, p) => s + (Number(p.nominal) || 0), 0), [belumLunas])
+  const saldo = total - totalKeluar - totalPinjam
 
   const bukaBaru = () => {
     const akhir = baris.length ? baris[baris.length - 1].tanggal : null
@@ -113,7 +118,7 @@ export default function Kas({ aktif }) {
   const unduh = async () => {
     setMengunduh(true)
     try {
-      await unduhPdfKas(baris, keluar)
+      await unduhPdfKas(baris, keluar, pinjaman)
     } catch (e) {
       console.error(e)
       setGagal('PDF Kas gagal dibuat.')
@@ -213,6 +218,20 @@ export default function Kas({ aktif }) {
 
       {gagal && <p className="mb-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{gagal}</p>}
 
+      {belumLunas.length > 0 && (
+        <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-900">
+          <HandCoins size={18} className="mt-0.5 shrink-0 text-amber-600" />
+          <div className="min-w-0">
+            <b className="block text-sm">Ada pinjaman belum lunas: Rp. {formatRupiah(totalPinjam)}</b>
+            <span className="block">
+              {Object.entries(belumLunas.reduce((m, p) => ({ ...m, [p.peminjam]: (m[p.peminjam] || 0) + (Number(p.nominal) || 0) }), {}))
+                .map(([n, v]) => `${n} (Rp. ${formatRupiah(v)})`)
+                .join(', ')}
+            </span>
+          </div>
+        </div>
+      )}
+
       <div className="mb-3 grid grid-cols-2 gap-2">
         <div className="kartu-ringkas col-span-2 rounded-xl border border-[var(--line)] bg-blue-50 px-3.5 py-3 text-xs text-slate-600 dark:bg-blue-950 dark:text-blue-200">
           <span className="flex items-center gap-1"><Wallet size={14} className="text-blue-600" /> Saldo</span>
@@ -307,6 +326,11 @@ export default function Kas({ aktif }) {
       <KasKeluar baris={keluar} setBaris={setKeluar} memuat={memuat} setGagal={setGagal} />
       </section>
       </div>
+
+      <section className="sec-kas mt-5">
+      <h2 className="judul-tabel judul-keluar"><HandCoins size={16} /> Pinjaman <span className="tot">Rp. {formatRupiah(totalPinjam)}</span></h2>
+      <KasPinjaman baris={pinjaman} setBaris={setPinjaman} memuat={memuat} setGagal={setGagal} />
+      </section>
     </div>
   )
 }

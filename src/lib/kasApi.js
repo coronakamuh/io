@@ -79,6 +79,45 @@ export async function hapusKeluar(id) {
   if (error) throw error
 }
 
+// ---- Pinjaman internal (tabel lot_pinjaman): uang yang dipinjam; belum lunas mengurangi saldo ----
+const KOLOM_PINJAM = 'id, tanggal, peminjam, keterangan, nominal, lunas, tanggal_lunas, dibuat'
+
+export async function ambilPinjaman() {
+  const { data, error } = await supabase
+    .from('lot_pinjaman')
+    .select(KOLOM_PINJAM)
+    .order('tanggal', { ascending: true })
+    .order('dibuat', { ascending: true })
+  if (error) throw error
+  return data
+}
+
+export async function tambahPinjaman({ tanggal, peminjam, keterangan, nominal }) {
+  const { data, error } = await supabase
+    .from('lot_pinjaman')
+    .insert({ tanggal, peminjam, keterangan, nominal })
+    .select(KOLOM_PINJAM)
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function ubahPinjaman(id, isi) {
+  const { data, error } = await supabase
+    .from('lot_pinjaman')
+    .update(isi)
+    .eq('id', id)
+    .select(KOLOM_PINJAM)
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function hapusPinjaman(id) {
+  const { error } = await supabase.from('lot_pinjaman').delete().eq('id', id)
+  if (error) throw error
+}
+
 // ---- Format tanggal dan uang (tanggal disimpan sebagai 'YYYY-MM-DD', tampil dd-mm-yyyy) ----
 export function formatTanggal(iso) {
   const [y, m, d] = iso.split('-')
