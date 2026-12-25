@@ -72,12 +72,13 @@ jobs:
         working-directory: apk
         run: |
           RES=android/app/src/main/res
-          # Latar polos + logo di tengah (Android 11 ke bawah dan latar peralihan)
+          # Splash bawaan Android dibuat polos abu-abu tanpa logo (Android 11 ke bawah),
+          # supaya langsung menyambung ke animasi splash di dalam aplikasi.
           for f in $(find $RES -name 'splash*.png'); do
-            convert -size 1080x1920 xc:'#e4e4e4' \( ../public/logo.png -resize 460x460 \) -gravity center -composite "$f"
+            convert -size 1080x1920 xc:'#e4e4e4' "$f"
           done
-          # Android 12 ke atas: ikon splash = logo tanpa kotak, latar abu-abu
-          convert ../public/logo.png -resize 560x560 -background none -gravity center -extent 960x960 $RES/drawable/splash_logo.png
+          # Android 12 ke atas: latar abu-abu, ikon splash transparan (tidak terlihat)
+          convert -size 960x960 xc:none $RES/drawable/splash_logo.png
           python3 - <<'PY'
           import re
           p = 'android/app/src/main/res/values/styles.xml'
