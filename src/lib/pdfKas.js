@@ -105,11 +105,11 @@ export async function buatPdfKas(setoran, keluar = [], pinjaman = []) {
       labelTotal: 'Total pengeluaran',
     })
     const totalPinjam = !adaPinjam ? 0 : bagian({
-      judul: 'PINJAMAN (belum lunas mengurangi saldo)',
-      namaKolom: 'Peminjam',
+      judul: 'KEPERLUAN INTERNAL (belum lunas mengurangi saldo)',
+      namaKolom: 'Status',
       warnaKepala: rgb(0x9a / 255, 0x5b / 255, 0),
       data: pinjaman,
-      isi: (b) => `${b.peminjam}${b.lunas ? ' (lunas)' : ''}`,
+      isi: (b) => (b.lunas ? 'Lunas' : 'Belum lunas'),
       labelTotal: 'Total belum lunas',
       hitung: (b) => !b.lunas,
     })

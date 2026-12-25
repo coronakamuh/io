@@ -222,12 +222,8 @@ export default function Kas({ aktif }) {
         <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-900">
           <HandCoins size={18} className="mt-0.5 shrink-0 text-amber-600" />
           <div className="min-w-0">
-            <b className="block text-sm">Ada pinjaman belum lunas: Rp. {formatRupiah(totalPinjam)}</b>
-            <span className="block">
-              {Object.entries(belumLunas.reduce((m, p) => ({ ...m, [p.peminjam]: (m[p.peminjam] || 0) + (Number(p.nominal) || 0) }), {}))
-                .map(([n, v]) => `${n} (Rp. ${formatRupiah(v)})`)
-                .join(', ')}
-            </span>
+            <b className="block text-sm">Keperluan internal belum lunas: Rp. {formatRupiah(totalPinjam)}</b>
+
           </div>
         </div>
       )}
@@ -328,7 +324,7 @@ export default function Kas({ aktif }) {
       </div>
 
       <section className="sec-kas mt-5">
-      <h2 className="judul-tabel judul-keluar"><HandCoins size={16} /> Pinjaman <span className="tot">Rp. {formatRupiah(totalPinjam)}</span></h2>
+      <h2 className="judul-tabel judul-keluar"><HandCoins size={16} /> Keperluan internal <span className="tot">Rp. {formatRupiah(totalPinjam)}</span></h2>
       <KasPinjaman baris={pinjaman} setBaris={setPinjaman} memuat={memuat} setGagal={setGagal} />
       </section>
     </div>
