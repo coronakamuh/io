@@ -8,6 +8,7 @@ import PilihTanggal from '../components/PilihTanggal.jsx'
 import KasKeluar from './KasKeluar.jsx'
 import KasPinjaman from './KasPinjaman.jsx'
 import BarisGeser from '../components/BarisGeser.jsx'
+import BarisLama, { MAKS_BARIS } from '../components/BarisLama.jsx'
 import InputPenerima from '../components/InputPenerima.jsx'
 
 const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-sm'
@@ -23,6 +24,7 @@ export default function Kas({ aktif, keUnduh }) {
   const [gagal, setGagal] = useState('')
   const [editor, setEditor] = useState(null) // { id|null, tanggal (dd-mm-yyyy), penerima, nominal }
   const [yakinHapus, setYakinHapus] = useState(false)
+  const [semua, setSemua] = useState(false)
   const [menyimpan, setMenyimpan] = useState(false)
 
   const muat = useCallback(async () => {
@@ -257,7 +259,8 @@ export default function Kas({ aktif, keUnduh }) {
               </tr>
             </thead>
             <tbody>
-              {baris.map((b, i) => (
+              <BarisLama jumlah={baris.length} semua={semua} setSemua={setSemua} kolom={4} />
+              {baris.map((b, i) => i < (semua ? 0 : baris.length - MAKS_BARIS) ? null : (
                 <FragmenBaris key={b.id}>
                   <tr
                     onClick={() => bukaUbah(b)}
