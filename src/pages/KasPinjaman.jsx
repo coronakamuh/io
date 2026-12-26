@@ -6,6 +6,7 @@ import {
 
 import PilihTanggal from '../components/PilihTanggal.jsx'
 import BarisGeser from '../components/BarisGeser.jsx'
+import BarisLama, { MAKS_BARIS } from '../components/BarisLama.jsx'
 const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-sm'
 const isian =
   'w-full rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 py-2.5 text-sm text-[var(--text)] outline-none focus:border-[var(--navy)]'
@@ -14,6 +15,7 @@ const isian =
 export default function KasPinjaman({ baris, setBaris, memuat, setGagal }) {
   const [editor, setEditor] = useState(null) // { id|null, tanggal (dd-mm-yyyy), nominal }
   const [yakinHapus, setYakinHapus] = useState(false)
+  const [semua, setSemua] = useState(false)
   const [menyimpan, setMenyimpan] = useState(false)
 
   const total = useMemo(() => baris.filter((b) => !b.lunas).reduce((s, b) => s + (Number(b.nominal) || 0), 0), [baris])
@@ -170,7 +172,8 @@ export default function KasPinjaman({ baris, setBaris, memuat, setGagal }) {
             </tr>
           </thead>
           <tbody>
-            {baris.map((b, i) => (
+            <BarisLama jumlah={baris.length} semua={semua} setSemua={setSemua} kolom={4} />
+            {baris.map((b, i) => i < (semua ? 0 : baris.length - MAKS_BARIS) ? null : (
               <Fragmen key={b.id}>
                 <tr
                   onClick={() => bukaUbah(b)}
