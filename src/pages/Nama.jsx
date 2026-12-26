@@ -6,6 +6,7 @@ import { geser, pindahKe, beriUrutan } from '../lib/urutan.js'
 import { posisiGrup, buatGrup, lepasGrup, idGrupBaru } from '../lib/grup.js'
 import { MAKS_NAMA } from '../lib/excelExport.js'
 import { tulisRiwayat } from '../lib/riwayatApi.js'
+import { KerangkaDaftar } from '../components/Kerangka.jsx'
 
 const rapikan = (s) => s.replace(/\s+/g, ' ').trim().toUpperCase()
 
@@ -511,8 +512,8 @@ export default function Nama() {
         )}
 
         {memuat ? (
-          <div className={`${kartu} flex items-center justify-center gap-2 py-14 text-sm text-[var(--muted)]`}>
-            <Loader2 size={18} className="animate-spin" /> Memuat daftar nama…
+          <div className={`${kartu} overflow-hidden`}>
+            <KerangkaDaftar />
           </div>
         ) : gagal ? (
           <div className={`${kartu} px-6 py-12 text-center`}>
