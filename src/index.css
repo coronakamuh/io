@@ -198,3 +198,10 @@ body {
 .kerangka-putih { --k1: rgba(255, 255, 255, 0.16); --k2: rgba(255, 255, 255, 0.34); }
 @keyframes kerangka-geser { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .kerangka { animation: none; } }
+
+/* ---- Baris lama tabel: fade saat tampil / tersembunyi ---- */
+.baris-masuk { animation: baris-fade-masuk 0.25s ease both; }
+.baris-keluar { animation: baris-fade-keluar 0.2s ease forwards; }
+@keyframes baris-fade-masuk { from { opacity: 0; } to { opacity: 1; } }
+@keyframes baris-fade-keluar { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .baris-masuk, .baris-keluar { animation: none; } }
