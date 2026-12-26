@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { X, Loader2, RefreshCw, History } from 'lucide-react'
+import { X, RefreshCw, History } from 'lucide-react'
+import { KerangkaDaftar } from './Kerangka.jsx'
 import { ambilRiwayat } from '../lib/riwayatApi.js'
 
 const LABEL = { tambah: 'Tambah', ubah: 'Ubah', hapus: 'Hapus', pindah: 'Pindah', urungkan: 'Urungkan', ulangi: 'Ulangi' }
@@ -92,9 +93,7 @@ export default function RiwayatPanel({ buka, onTutup }) {
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
           {memuat && data.length === 0 ? (
-            <p className="flex items-center justify-center gap-2 py-10 text-sm text-[var(--muted)]">
-              <Loader2 size={16} className="animate-spin" /> Memuat…
-            </p>
+            <KerangkaDaftar jumlah={5} />
           ) : gagal ? (
             <p className="py-10 text-center text-sm text-red-600 dark:text-red-400">{gagal}</p>
           ) : kelompok.length === 0 ? (
