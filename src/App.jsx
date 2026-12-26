@@ -10,7 +10,7 @@ import Login from './pages/Login.jsx'
 import { useTema } from './lib/theme.js'
 import { useSesi, keluar } from './lib/sesi.js'
 
-const VERSI = 'v2.63'
+const VERSI = 'v2.64'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },
@@ -72,7 +72,7 @@ function Aplikasi() {
         </button>
       </div>
       <div hidden={tab !== 'kas'}>
-        <Kas aktif={tab === 'kas'} />
+        <Kas aktif={tab === 'kas'} keUnduh={() => { setTab('unduh'); window.scrollTo(0, 0) }} />
       </div>
       <div hidden={tab !== 'nama'} className="tab-nama">
         <Nama />
