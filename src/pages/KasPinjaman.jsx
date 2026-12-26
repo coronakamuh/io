@@ -23,7 +23,7 @@ export default function KasPinjaman({ baris, setBaris, memuat, setGagal }) {
 
   const bukaBaru = () => {
     setYakinHapus(false)
-    setEditor({ id: null, tanggal: formatTanggal(hariIni()), nominal: '' })
+    setEditor({ id: null, tanggal: formatTanggal(hariIni()), keterangan: '', nominal: '' })
   }
   const bukaUbah = (b) => {
     setYakinHapus(false)
@@ -31,18 +31,18 @@ export default function KasPinjaman({ baris, setBaris, memuat, setGagal }) {
       setEditor(null)
       return
     }
-    setEditor({ id: b.id, tanggal: formatTanggal(b.tanggal), nominal: String(b.nominal) })
+    setEditor({ id: b.id, tanggal: formatTanggal(b.tanggal), keterangan: b.keterangan || '', nominal: String(b.nominal) })
   }
 
   const nominalAngka = editor ? Number(String(editor.nominal).replace(/\D/g, '')) : 0
   const tanggalIso = editor ? teksKeIso(editor.tanggal) : null
-  const bisaSimpan = editor && tanggalIso && String(editor.nominal).trim() !== '' && !menyimpan
+  const bisaSimpan = editor && tanggalIso && editor.keterangan.trim() && String(editor.nominal).trim() !== '' && !menyimpan
 
   const simpan = async () => {
     if (!bisaSimpan) return
     setMenyimpan(true)
     setGagal('')
-    const isi = { tanggal: tanggalIso, nominal: nominalAngka }
+    const isi = { tanggal: tanggalIso, keterangan: editor.keterangan.trim(), nominal: nominalAngka }
     try {
       const hasil = editor.id ? await ubahPinjaman(editor.id, isi) : await tambahPinjaman(isi)
       setBaris((lama) => {
@@ -90,6 +90,17 @@ export default function KasPinjaman({ baris, setBaris, memuat, setGagal }) {
 
   const panelEditor = (gelap) => (
     <div className={`panel-edit grid gap-3 ${gelap ? 'bg-black/[0.045]' : 'bg-white'} p-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2`}>
+      <label className="block text-xs text-[var(--muted)] sm:col-span-2 lg:col-span-1 xl:col-span-2">
+        Keperluan
+        <input
+          type="text"
+          maxLength={100}
+          placeholder="Contoh: Beli perlengkapan"
+          value={editor?.keterangan || ''}
+          onChange={(e) => setEditor({ ...editor, keterangan: e.target.value })}
+          className={`${isian} mt-1`}
+        />
+      </label>
       <div className="block text-xs text-[var(--muted)]">
         Tanggal
         <PilihTanggal nilai={editor?.tanggal || ''} onUbah={(t) => setEditor({ ...editor, tanggal: t })} />
@@ -165,7 +176,7 @@ export default function KasPinjaman({ baris, setBaris, memuat, setGagal }) {
           <thead>
             <tr className="bg-[var(--navy-soft)] text-xs text-[var(--muted)]">
               <th className="w-12 px-2 py-2.5 text-center font-semibold">No.</th>
-              <th className="px-2 py-2.5 text-left font-semibold">Status</th>
+              <th className="px-2 py-2.5 text-left font-semibold">Keperluan</th>
               <th className="whitespace-nowrap px-2 py-2.5 text-left font-semibold">Tanggal</th>
               <th className="whitespace-nowrap px-2 py-2.5 text-right font-semibold">Nominal</th>
             </tr>
@@ -180,15 +191,10 @@ export default function KasPinjaman({ baris, setBaris, memuat, setGagal }) {
                   title="Ketuk untuk mengubah"
                 >
                   <td className="px-2 text-center tabular-nums text-[var(--muted)]">{i + 1}</td>
-                  <td className="w-full px-2">
-                    {b.lunas ? (
-                      <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">Lunas</span>
-                    ) : (
-                      <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">Belum lunas</span>
-                    )}
-                  </td>
+                  <td className="w-full max-w-0 px-2 font-medium"><div className="teks-pudar">{b.keterangan}</div></td>
                   <td className="whitespace-nowrap px-2 text-left tabular-nums">{formatTanggalPendek(b.tanggal)}</td>
                   <td className="whitespace-nowrap px-2 text-right tabular-nums">
+                    {b.lunas ? <span className="mr-1.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">Lunas</span> : null}
                     <span className={b.lunas ? 'text-[var(--muted)] line-through' : 'font-semibold'}>Rp. {formatRupiah(b.nominal)}</span>
                   </td>
                 </tr>
