@@ -8,6 +8,7 @@ import PilihTanggal from '../components/PilihTanggal.jsx'
 import KasKeluar from './KasKeluar.jsx'
 import KasPinjaman from './KasPinjaman.jsx'
 import BarisGeser from '../components/BarisGeser.jsx'
+import { Kerangka, KerangkaTabel } from '../components/Kerangka.jsx'
 import BarisLama, { MAKS_BARIS } from '../components/BarisLama.jsx'
 import InputPenerima from '../components/InputPenerima.jsx'
 
@@ -208,21 +209,37 @@ export default function Kas({ aktif, keUnduh }) {
 
         <div className="relative mt-4 text-center">
           <span className="text-sm text-white/80">Saldo</span>
-          <b className={`mt-0.5 block text-4xl font-bold tabular-nums ${saldo < 0 ? 'text-[#ffb4a8]' : 'text-[#FFD84D]'}`}>
-            <span className="mr-1 text-lg font-semibold">Rp.</span>{saldo < 0 ? '-' : ''}{formatRupiah(Math.abs(saldo))}
-          </b>
+          {memuat ? (
+            <Kerangka className="kerangka-putih mx-auto mt-2 h-9 w-48 !rounded-xl" />
+          ) : (
+            <b className={`mt-0.5 block text-4xl font-bold tabular-nums ${saldo < 0 ? 'text-[#ffb4a8]' : 'text-[#FFD84D]'}`}>
+              <span className="mr-1 text-lg font-semibold">Rp.</span>{saldo < 0 ? '-' : ''}{formatRupiah(Math.abs(saldo))}
+            </b>
+          )}
         </div>
 
         <div className="relative mt-4 grid grid-cols-2 gap-2.5">
           <div className="rounded-2xl bg-white/15 px-3 py-2.5">
             <span className="flex items-center justify-between text-xs text-white/80">Setoran <ArrowUpRight size={16} className="text-[#FFD84D]" /></span>
-            <b className={`mt-0.5 block text-lg tabular-nums ${total === 0 ? 'text-white/50' : 'text-white'}`}>Rp. {formatRupiah(total)}</b>
-            <span className="text-[11px] text-white/70">{baris.length} setoran</span>
+            {memuat ? (
+              <><Kerangka className="kerangka-putih mt-1.5 h-5 w-24" /><Kerangka className="kerangka-putih mt-1.5 h-2.5 w-14" /></>
+            ) : (
+              <>
+                <b className={`mt-0.5 block text-lg tabular-nums ${total === 0 ? 'text-white/50' : 'text-white'}`}>Rp. {formatRupiah(total)}</b>
+                <span className="text-[11px] text-white/70">{baris.length} setoran</span>
+              </>
+            )}
           </div>
           <div className="rounded-2xl bg-white/15 px-3 py-2.5">
             <span className="flex items-center justify-between text-xs text-white/80">Pengeluaran <ArrowDownLeft size={16} className="text-[#FFD84D]" /></span>
-            <b className={`mt-0.5 block text-lg tabular-nums ${totalKeluar === 0 ? 'text-white/50' : 'text-white'}`}>Rp. {formatRupiah(totalKeluar)}</b>
-            <span className="text-[11px] text-white/70">{keluar.length} pengeluaran</span>
+            {memuat ? (
+              <><Kerangka className="kerangka-putih mt-1.5 h-5 w-24" /><Kerangka className="kerangka-putih mt-1.5 h-2.5 w-14" /></>
+            ) : (
+              <>
+                <b className={`mt-0.5 block text-lg tabular-nums ${totalKeluar === 0 ? 'text-white/50' : 'text-white'}`}>Rp. {formatRupiah(totalKeluar)}</b>
+                <span className="text-[11px] text-white/70">{keluar.length} pengeluaran</span>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -245,9 +262,7 @@ export default function Kas({ aktif, keUnduh }) {
       <h2 className="judul-tabel judul-masuk"><TrendingUp size={16} /> Setoran <span className="tot">Rp. {formatRupiah(total)}</span></h2>
       <div className={`${kartu} tabel-kas overflow-hidden`}>
         {memuat ? (
-          <div className="flex items-center justify-center gap-2 p-8 text-sm text-[var(--muted)]">
-            <Loader2 size={16} className="animate-spin" /> Memuat…
-          </div>
+          <KerangkaTabel />
         ) : (
           <table className="w-full border-collapse text-[11px] text-[var(--text)]">
             <thead>
