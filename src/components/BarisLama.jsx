@@ -1,17 +1,23 @@
-// Tabel hanya menampilkan 4 baris terbaru; baris ini membuka/menutup baris yang lebih lama.
+import { ChevronUp, ChevronDown } from 'lucide-react'
+
+// Tabel hanya menampilkan 4 baris terbaru; tombol panah ini membuka/menutup baris yang lebih lama.
 export const MAKS_BARIS = 4
 
 export default function BarisLama({ jumlah, semua, setSemua, kolom }) {
   if (jumlah <= MAKS_BARIS) return null
+  const label = semua ? 'Sembunyikan baris lama' : `Tampilkan ${jumlah - MAKS_BARIS} baris lama`
   return (
     <tr className="border-t border-[var(--line)]">
-      <td colSpan={kolom} className="px-2 py-1.5 text-center">
+      <td colSpan={kolom} className="px-2 py-1 text-center">
         <button
           type="button"
           onClick={() => setSemua(!semua)}
-          className="text-[11px] font-medium text-[var(--muted)] underline underline-offset-2"
+          aria-label={label}
+          aria-expanded={semua}
+          title={label}
+          className="tombol-lama inline-flex h-7 w-12 items-center justify-center rounded-full bg-black/[0.05] text-[var(--muted)] transition-colors hover:bg-black/[0.09] active:bg-black/[0.12]"
         >
-          {semua ? 'Sembunyikan baris lama' : `Tampilkan ${jumlah - MAKS_BARIS} baris lama`}
+          {semua ? <ChevronDown size={18} strokeWidth={2.25} /> : <ChevronUp size={18} strokeWidth={2.25} />}
         </button>
       </td>
     </tr>
