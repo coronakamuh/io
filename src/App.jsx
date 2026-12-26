@@ -7,10 +7,11 @@ import MenuLainnya from './components/MenuLainnya.jsx'
 import BannerPasang from './components/BannerPasang.jsx'
 import RiwayatPanel from './components/RiwayatPanel.jsx'
 import Login from './pages/Login.jsx'
+import TarikMuat from './components/TarikMuat.jsx'
 import { useTema } from './lib/theme.js'
 import { useSesi, keluar } from './lib/sesi.js'
 
-const VERSI = 'v2.68'
+const VERSI = 'v2.69'
 
 const TAB = [
   { id: 'kas', label: 'Kas', Ikon: Wallet },
@@ -23,7 +24,12 @@ export default function App() {
   const sesi = useSesi()
   if (sesi === undefined) return <div className="min-h-screen" />
   if (!sesi) return <Login versi={VERSI} />
-  return <Aplikasi />
+  return (
+    <>
+      <TarikMuat />
+      <Aplikasi />
+    </>
+  )
 }
 
 function Aplikasi() {
