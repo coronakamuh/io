@@ -4,7 +4,6 @@ import { ambilNama } from '../lib/namaApi.js'
 import {
   ambilKas, ambilKeluar, ambilPinjaman, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatTanggalPendek, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, teksKeIso,
 } from '../lib/kasApi.js'
-import { unduhPdfKas } from '../lib/pdfKas.js'
 import PilihTanggal from '../components/PilihTanggal.jsx'
 import KasKeluar from './KasKeluar.jsx'
 import KasPinjaman from './KasPinjaman.jsx'
@@ -15,7 +14,7 @@ const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-s
 const isian =
   'w-full rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 py-2.5 text-sm text-[var(--text)] outline-none focus:border-[var(--navy)]'
 
-export default function Kas({ aktif }) {
+export default function Kas({ aktif, keUnduh }) {
   const [baris, setBaris] = useState([])
   const [keluar, setKeluar] = useState([])
   const [pinjaman, setPinjaman] = useState([])
@@ -25,7 +24,6 @@ export default function Kas({ aktif }) {
   const [editor, setEditor] = useState(null) // { id|null, tanggal (dd-mm-yyyy), penerima, nominal }
   const [yakinHapus, setYakinHapus] = useState(false)
   const [menyimpan, setMenyimpan] = useState(false)
-  const [mengunduh, setMengunduh] = useState(false)
 
   const muat = useCallback(async () => {
     setGagal('')
@@ -115,18 +113,6 @@ export default function Kas({ aktif }) {
     }
   }
 
-  const unduh = async () => {
-    setMengunduh(true)
-    try {
-      await unduhPdfKas(baris, keluar, pinjaman)
-    } catch (e) {
-      console.error(e)
-      setGagal('PDF Kas gagal dibuat.')
-    } finally {
-      setMengunduh(false)
-    }
-  }
-
   const panelEditor = (gelap) => (
     <div style={{ alignItems: 'start' }} className={`panel-edit grid gap-3 ${gelap ? 'bg-black/[0.045]' : 'bg-white'} p-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3`}>
       <div className="block text-xs text-[var(--muted)]">
@@ -209,13 +195,12 @@ export default function Kas({ aktif }) {
           </div>
           <button
             type="button"
-            onClick={unduh}
-            disabled={mengunduh || (baris.length === 0 && keluar.length === 0)}
-            aria-label="Unduh PDF"
-            title="Unduh PDF"
+            onClick={keUnduh}
+            aria-label="Buka halaman Unduh"
+            title="Halaman Unduh"
             className="tombol-hijau flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white disabled:opacity-50"
           >
-            {mengunduh ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
+            <Download size={20} />
           </button>
         </div>
 
