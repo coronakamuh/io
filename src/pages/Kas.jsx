@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Loader2, Download, Check, X, Trash2, TrendingUp, TrendingDown, Wallet, HandCoins } from 'lucide-react'
+import { Plus, Loader2, Download, Check, X, Trash2, TrendingUp, TrendingDown, HandCoins, ArrowUpRight, ArrowDownLeft } from 'lucide-react'
 import { ambilNama } from '../lib/namaApi.js'
 import {
   ambilKas, ambilKeluar, ambilPinjaman, tambahKas, ubahKas, hapusKas, pesanKas, formatTanggal, formatTanggalPendek, formatRupiah, hariIni, tambahHari, NOMINAL_BAWAAN, teksKeIso,
@@ -197,23 +197,47 @@ export default function Kas({ aktif }) {
 
   return (
     <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6">
-      <div className="mb-3 flex items-center gap-2">
-        <div className="min-w-0 flex-1 leading-tight">
-          <h2 className="text-lg font-bold text-[var(--text)]">Kas</h2>
-          <p className="text-xs text-[var(--muted)]">
-            {baris.length ? `Setoran terakhir ${formatTanggal(baris[baris.length - 1].tanggal)}` : 'Belum ada setoran'}
-          </p>
+      <div className="kartu-hijau relative mb-3 overflow-hidden rounded-3xl bg-gradient-to-br from-[#229a32] to-[#137a26] p-4 text-white">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rotate-45 rounded-[2.5rem] bg-white/5" />
+        <div className="pointer-events-none absolute -bottom-20 -left-12 h-44 w-44 rotate-45 rounded-[2.5rem] bg-white/5" />
+        <div className="relative flex items-center gap-2">
+          <div className="min-w-0 flex-1 leading-tight">
+            <h2 className="text-lg font-bold">Kas</h2>
+            <p className="text-xs text-white/70">
+              {baris.length ? `Setoran terakhir ${formatTanggal(baris[baris.length - 1].tanggal)}` : 'Belum ada setoran'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={unduh}
+            disabled={mengunduh || (baris.length === 0 && keluar.length === 0)}
+            aria-label="Unduh PDF"
+            title="Unduh PDF"
+            className="tombol-hijau flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white disabled:opacity-50"
+          >
+            {mengunduh ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={unduh}
-          disabled={mengunduh || (baris.length === 0 && keluar.length === 0)}
-          aria-label="Unduh PDF"
-          title="Unduh PDF"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--card)] text-[var(--text)] disabled:opacity-50"
-        >
-          {mengunduh ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
-        </button>
+
+        <div className="relative mt-4 text-center">
+          <span className="text-sm text-white/80">Saldo</span>
+          <b className={`mt-0.5 block text-4xl font-bold tabular-nums ${saldo < 0 ? 'text-[#ffb4a8]' : 'text-[#FFD84D]'}`}>
+            <span className="mr-1 text-lg font-semibold">Rp.</span>{saldo < 0 ? '-' : ''}{formatRupiah(Math.abs(saldo))}
+          </b>
+        </div>
+
+        <div className="relative mt-4 grid grid-cols-2 gap-2.5">
+          <div className="rounded-2xl bg-white/15 px-3 py-2.5">
+            <span className="flex items-center justify-between text-xs text-white/80">Setoran <ArrowUpRight size={16} className="text-[#FFD84D]" /></span>
+            <b className={`mt-0.5 block text-lg tabular-nums ${total === 0 ? 'text-white/50' : 'text-white'}`}>Rp. {formatRupiah(total)}</b>
+            <span className="text-[11px] text-white/70">{baris.length} setoran</span>
+          </div>
+          <div className="rounded-2xl bg-white/15 px-3 py-2.5">
+            <span className="flex items-center justify-between text-xs text-white/80">Pengeluaran <ArrowDownLeft size={16} className="text-[#FFD84D]" /></span>
+            <b className={`mt-0.5 block text-lg tabular-nums ${totalKeluar === 0 ? 'text-white/50' : 'text-white'}`}>Rp. {formatRupiah(totalKeluar)}</b>
+            <span className="text-[11px] text-white/70">{keluar.length} pengeluaran</span>
+          </div>
+        </div>
       </div>
 
       {gagal && <p className="mb-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{gagal}</p>}
@@ -228,24 +252,6 @@ export default function Kas({ aktif }) {
         </div>
       )}
 
-      <div className="mb-3 grid grid-cols-2 gap-2">
-        <div className="kartu-ringkas col-span-2 rounded-xl border border-[var(--line)] bg-blue-50 px-3.5 py-3 text-xs text-slate-600 dark:bg-blue-950 dark:text-blue-200">
-          <span className="flex items-center gap-1"><Wallet size={14} className="text-blue-600" /> Saldo</span>
-          <b className={`mt-0.5 block text-2xl tabular-nums ${saldo < 0 ? 'text-red-600' : 'text-slate-900 dark:text-white'}`}>
-            Rp. {saldo < 0 ? '-' : ''}{formatRupiah(Math.abs(saldo))}
-          </b>
-        </div>
-        <div className="kartu-ringkas rounded-xl border border-[var(--line)] bg-emerald-50 px-3 py-2.5 text-xs text-slate-600 dark:bg-emerald-950 dark:text-emerald-200">
-          <span className="flex items-center gap-1"><TrendingUp size={13} className="text-emerald-600" /> Setoran</span>
-          <b className={`mt-0.5 block text-lg tabular-nums ${total === 0 ? 'text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-white'}`}>Rp. {formatRupiah(total)}</b>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">{baris.length} setoran</span>
-        </div>
-        <div className="kartu-ringkas rounded-xl border border-[var(--line)] bg-rose-50 px-3 py-2.5 text-xs text-slate-600 dark:bg-rose-950 dark:text-rose-200">
-          <span className="flex items-center gap-1"><TrendingDown size={13} className="text-rose-600" /> Pengeluaran</span>
-          <b className={`mt-0.5 block text-lg tabular-nums ${totalKeluar === 0 ? 'text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-white'}`}>Rp. {formatRupiah(totalKeluar)}</b>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">{keluar.length} pengeluaran</span>
-        </div>
-      </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
       <section className="sec-kas">
