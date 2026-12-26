@@ -6,6 +6,7 @@ import {
 
 import PilihTanggal from '../components/PilihTanggal.jsx'
 import BarisGeser from '../components/BarisGeser.jsx'
+import { KerangkaTabel } from '../components/Kerangka.jsx'
 import BarisLama, { MAKS_BARIS } from '../components/BarisLama.jsx'
 const kartu = 'rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-sm'
 const isian =
@@ -143,9 +144,7 @@ export default function KasKeluar({ baris, setBaris, memuat, setGagal }) {
   return (
     <div className={`${kartu} tabel-kas overflow-hidden`}>
       {memuat ? (
-        <div className="flex items-center justify-center gap-2 p-8 text-sm text-[var(--muted)]">
-          <Loader2 size={16} className="animate-spin" /> Memuat…
-        </div>
+        <KerangkaTabel />
       ) : (
         <table className="w-full border-collapse text-[11px] text-[var(--text)]">
           <thead>
