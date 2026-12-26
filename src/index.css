@@ -186,3 +186,15 @@ body {
 .tabel-kas .baris-aktif td:first-child { border-top-left-radius: 12px; box-shadow: inset 0 1px 0 var(--garis-aktif), inset 1px 0 0 var(--garis-aktif); }
 .tabel-kas .baris-aktif td:last-child { border-top-right-radius: 12px; box-shadow: inset 0 1px 0 var(--garis-aktif), inset -1px 0 0 var(--garis-aktif); }
 .tabel-kas .panel-edit { border: 1px solid var(--garis-aktif); border-top: 0; border-radius: 0 0 12px 12px; }
+
+/* ---- Skeleton saat memuat ---- */
+.kerangka {
+  --k1: rgba(0, 0, 0, 0.06); --k2: rgba(0, 0, 0, 0.13);
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--k1) 30%, var(--k2) 50%, var(--k1) 70%);
+  background-size: 300% 100%;
+  animation: kerangka-geser 1.4s ease-in-out infinite;
+}
+.kerangka-putih { --k1: rgba(255, 255, 255, 0.16); --k2: rgba(255, 255, 255, 0.34); }
+@keyframes kerangka-geser { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .kerangka { animation: none; } }
